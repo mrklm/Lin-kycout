@@ -15,7 +15,7 @@
   --trait: color-mix(in srgb, var(--panel-fg) 14%, var(--panel));
   --axe: color-mix(in srgb, var(--panel-fg) 35%, var(--panel));
   --serie-hp: var(--chart-line);
-  --serie-hc: color-mix(in srgb, var(--chart-line) 45%, var(--panel));
+  --serie-hc: #25A6FB;   /* remplacé par la teinte calculée pour le thème (couleurs.ts) */
   --ecart: 10px;
   color-scheme: var(--color-scheme);
 }

@@ -35,6 +35,11 @@ function point(cx: number, cy: number, r: number, a: number): string {
 
 /** Secteur d'anneau entre les rayons r1 < r2 et les angles a1 < a2. */
 function secteur(cx: number, cy: number, r1: number, r2: number, a1: number, a2: number): string {
+  // Tour complet : deux demi-anneaux (un arc dont les extrémités se confondent ne se dessine pas)
+  if (a2 - a1 >= TOUR - 0.01) {
+    const m = a1 + Math.PI;
+    return secteur(cx, cy, r1, r2, a1, m) + secteur(cx, cy, r1, r2, m, a1 + TOUR);
+  }
   const grand = a2 - a1 > Math.PI ? 1 : 0;
   return `M${point(cx, cy, r2, a1)}A${r2},${r2} 0 ${grand} 1 ${point(cx, cy, r2, a2)}`
     + `L${point(cx, cy, r1, a2)}A${r1},${r1} 0 ${grand} 0 ${point(cx, cy, r1, a1)}Z`;
@@ -78,7 +83,7 @@ export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire)
     const rHc = rBase + echelle(p.hc);
     if (p.hc > 0) el('path', { d: secteur(cx, cy, rBase, rHc, a1, a2), class: 'serie-hc' }, svg);
     if (p.hp > 0) {
-      const r0 = p.hc > 0 ? rHc + 1.5 : rBase;
+      const r0 = p.hc > 0 ? rHc + 2 : rBase;   // 2 px d'écart entre HC et HP
       const r1 = rBase + echelle(p.hc + p.hp);
       if (r1 > r0) el('path', { d: secteur(cx, cy, r0, r1, a1, a2), class: 'serie-hp' }, svg);
     }
@@ -105,7 +110,7 @@ export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire)
   // Anneau intérieur : HC puis HP pour la journée en cours
   const total = d.jour.hp + d.jour.hc;
   if (total <= 0) {
-    el('path', { d: secteur(cx, cy, rAnneau1, rAnneau2, 0, TOUR - 0.0001), class: 'anneau-vide' }, svg);
+    el('path', { d: secteur(cx, cy, rAnneau1, rAnneau2, 0, TOUR), class: 'anneau-vide' }, svg);
   } else {
     const ecartA = 2 / rAnneau2;
     let debut = 0;
@@ -114,7 +119,7 @@ export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire)
       const fin = debut + (valeur / total) * TOUR;
       const seul = valeur === total;
       const chemin = el('path', {
-        d: secteur(cx, cy, rAnneau1, rAnneau2, debut + (seul ? 0 : ecartA / 2), fin - (seul ? 0.0001 : ecartA / 2)),
+        d: secteur(cx, cy, rAnneau1, rAnneau2, debut + (seul ? 0 : ecartA / 2), fin - (seul ? 0 : ecartA / 2)),
         class: classe,
       }, svg);
       const part = Math.round((valeur / total) * 100);

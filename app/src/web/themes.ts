@@ -1,5 +1,6 @@
 // Catalogue de thèmes repris à l'identique de runKLMrun (src/themes/themes.ts).
 // Seules les variables de graphiques propres aux courses ont été retirées.
+import { couleurHc } from './couleurs.js';
 export interface Theme {
   BG: string;
   PANEL: string;
@@ -60,5 +61,9 @@ export function themeVariables(theme: ThemeOption): Record<string, string> {
     '--color-scheme': luminance(c.BG) < .18 ? 'dark' : 'light',
     '--progress-fill': readable(c.FIELD, c.ACCENT),
     '--chart-line': readable(c.PANEL, c.ACCENT), '--chart-grid': readable(c.PANEL, c.FG),
+    // Heures creuses : teinte opposée à celle des graphiques, calculée pour ce thème
+    // (à défaut, un mélange accent / fond)
+    '--serie-hc': couleurHc(readable(c.PANEL, c.ACCENT), c.ACCENT, c.PANEL)
+      ?? 'color-mix(in srgb, var(--chart-line) 45%, var(--panel))',
   };
 }

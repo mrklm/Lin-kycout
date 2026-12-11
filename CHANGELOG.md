@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1] - 2026-12-11
+
+### Modifié
+- Couleurs HP / HC mieux distinctes : HC prend une teinte opposée à celle du thème (calculée pour chacun des 16 thèmes, lisible sur le fond et pour les daltoniens) au lieu d'une version pâle de la même teinte.
+
+### Corrigé
+- Vue circulaire : l'anneau du jour s'affichait en deux disques superposés quand toute la consommation était en HC (ou en HP).
+
 ## [0.3.0] - 2026-12-11
 
 ### Ajouté
