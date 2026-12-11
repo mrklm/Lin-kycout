@@ -75,7 +75,6 @@ function majDirect(d: Direct): void {
   const periode = $('periode');
   const etatPeriode = m ? (m.ptec.startsWith('HC') ? 'hc' : 'hp') : 'inconnue';
   periode.dataset.periode = etatPeriode;
-  periode.querySelector('.led-texte')!.textContent = etatPeriode === 'inconnue' ? '–' : etatPeriode.toUpperCase();
   periode.title = etatPeriode === 'hc' ? 'Heures creuses en cours'
     : etatPeriode === 'hp' ? 'Heures pleines en cours' : 'Période tarifaire inconnue';
   periode.setAttribute('aria-label', periode.title);
