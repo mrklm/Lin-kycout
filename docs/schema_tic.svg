@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="640" viewBox="0 0 680 320" font-family="DejaVu Sans, sans-serif">
+<rect width="680" height="320" fill="#ffffff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#444" stroke-width="1.5"/></marker>
+<marker id="arrowo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#BA7517" stroke-width="1.5"/></marker></defs>
+<rect x="40" y="60" width="90" height="200" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.8"/>
+<text x="85" y="84" text-anchor="middle" font-size="14" font-weight="bold" fill="#085041">Linky</text>
+<text x="85" y="100" text-anchor="middle" font-size="11" fill="#0F6E56">bornier TIC</text>
+<text x="118" y="125" text-anchor="end" font-size="14" font-weight="bold" fill="#085041">I1</text>
+<text x="118" y="235" text-anchor="end" font-size="14" font-weight="bold" fill="#085041">I2</text>
+<rect x="530" y="30" width="110" height="250" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/>
+<text x="540" y="54" font-size="12" fill="#3C3489">3V3</text>
+<text x="540" y="124" font-size="12" fill="#3C3489">GPIO16 (RX)</text>
+<text x="540" y="234" font-size="12" fill="#3C3489">GND</text>
+<text x="585" y="266" text-anchor="middle" font-size="14" font-weight="bold" fill="#26215C">ESP32</text>
+<rect x="310" y="96" width="170" height="164" rx="4" fill="none" stroke="#666" stroke-width="0.8" stroke-dasharray="4 3"/>
+<text x="395" y="292" text-anchor="middle" font-size="12" fill="#444">PC817C (point sur le boîtier = broche 1)</text>
+<text x="320" y="114" font-size="12" fill="#444">1</text>
+<text x="320" y="250" font-size="12" fill="#444">2</text>
+<text x="466" y="114" font-size="12" fill="#444">4</text>
+<text x="466" y="250" font-size="12" fill="#444">3</text>
+<g fill="none" stroke="#333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M130 120 H160"/><path d="M220 120 H310 H350 V160"/><path d="M350 178 V230 H310"/><path d="M130 230 H310"/>
+<path d="M280 120 V160"/><path d="M280 178 V230"/><path d="M420 168 L445 150 V120 H530"/><path d="M445 200 V230 H530"/>
+<path d="M530 50 H505 V62"/><path d="M505 102 V120"/><path d="M420 158 V192"/></g>
+<line x1="420" y1="182" x2="444" y2="199" stroke="#333" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="160" y="112" width="60" height="16" rx="2" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="190" y="102" text-anchor="middle" font-size="12" fill="#444">500 Ω (2 × 1 kΩ)</text>
+<rect x="497" y="62" width="16" height="40" rx="2" fill="#fff" stroke="#333" stroke-width="1.5"/>
+<text x="490" y="84" text-anchor="end" font-size="12" fill="#444">4,7 kΩ</text>
+<polygon points="340,160 360,160 350,178" fill="none" stroke="#333" stroke-width="1.5"/>
+<line x1="340" y1="178" x2="360" y2="178" stroke="#333" stroke-width="1.5"/>
+<line x1="366" y1="162" x2="406" y2="166" stroke="#BA7517" stroke-width="1.2" marker-end="url(#arrowo)"/>
+<line x1="366" y1="176" x2="406" y2="180" stroke="#BA7517" stroke-width="1.2" marker-end="url(#arrowo)"/>
+<polygon points="270,178 290,178 280,160" fill="#FAC775" stroke="#854F0B" stroke-width="1.5"/>
+<line x1="270" y1="160" x2="290" y2="160" stroke="#333" stroke-width="1.5"/>
+<text x="262" y="166" text-anchor="end" font-size="12" fill="#444">LED témoin</text>
+<text x="262" y="183" text-anchor="end" font-size="12" fill="#444">tête-bêche</text>
+<circle cx="280" cy="120" r="3" fill="#333"/><circle cx="280" cy="230" r="3" fill="#333"/><circle cx="505" cy="120" r="3" fill="#333"/>
+</svg>
