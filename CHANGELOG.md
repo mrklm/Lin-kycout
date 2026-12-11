@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1] - 2026-12-11
+
+### Ajouté
+- LED à droite du titre : verte en heures creuses, rouge en heures pleines (remplace le badge de période).
+
 ## [0.2.0] - 2026-12-11
 
 ### Ajouté

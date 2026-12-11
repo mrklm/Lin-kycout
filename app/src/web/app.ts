@@ -71,11 +71,14 @@ function majDirect(d: Direct): void {
   const frais = m !== null && d.maintenant - m.ts < 60_000;
 
   // Période tarifaire
+  // LED de période tarifaire, à droite du titre
   const periode = $('periode');
-  if (m) {
-    const hc = m.ptec.startsWith('HC');
-    periode.replaceChildren(pastille(hc ? 'serie-hc' : 'serie-hp'), hc ? 'Heures creuses' : 'Heures pleines');
-  } else periode.textContent = 'Période inconnue';
+  const etatPeriode = m ? (m.ptec.startsWith('HC') ? 'hc' : 'hp') : 'inconnue';
+  periode.dataset.periode = etatPeriode;
+  periode.querySelector('.led-texte')!.textContent = etatPeriode === 'inconnue' ? '–' : etatPeriode.toUpperCase();
+  periode.title = etatPeriode === 'hc' ? 'Heures creuses en cours'
+    : etatPeriode === 'hp' ? 'Heures pleines en cours' : 'Période tarifaire inconnue';
+  periode.setAttribute('aria-label', periode.title);
 
   // État du capteur
   const c = d.capteur;
@@ -137,12 +140,6 @@ function majDirect(d: Direct): void {
   texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC, abonnement non compris.`);
 }
 
-function pastille(classe: string): HTMLSpanElement {
-  const s = document.createElement('span');
-  s.className = `pastille ${classe}`;
-  s.setAttribute('aria-hidden', 'true');
-  return s;
-}
 
 // ---------- Vue circulaire ----------
 

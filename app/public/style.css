@@ -53,6 +53,26 @@ p { margin: 0; }
 }
 .bouton-reglages:hover { border-color: var(--panel-link); color: var(--panel-link); }
 
+/* LED de période tarifaire (couleurs demandées : vert = HC, rouge = HP) */
+.titre { display: flex; align-items: center; gap: 10px; }
+.led {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px 3px 6px; border-radius: 999px; font-size: .75rem; font-weight: 700; letter-spacing: .05em;
+  background: var(--panel); color: var(--panel-fg); border: 1px solid var(--trait);
+  --led: #7a7a7a; --led-halo: transparent;
+}
+.led[data-periode="hc"] { --led: #2fe05a; --led-halo: rgb(47 224 90 / .55); }
+.led[data-periode="hp"] { --led: #ff4a3d; --led-halo: rgb(255 74 61 / .55); }
+.led-ampoule {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--led) 45%, color-mix(in srgb, var(--led) 60%, #000) 100%);
+  box-shadow: 0 0 6px 1px var(--led-halo), inset 0 0 0 1px rgb(0 0 0 / .25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .led[data-periode="hc"] .led-ampoule, .led[data-periode="hp"] .led-ampoule { animation: lueur 2.4s ease-in-out infinite; }
+}
+@keyframes lueur { 50% { box-shadow: 0 0 10px 2px var(--led-halo), inset 0 0 0 1px rgb(0 0 0 / .25); } }
+
 /* ---------- Panneau de réglages (roue crantée) ---------- */
 .reglages {
   position: fixed; inset: 54px max(10px, env(safe-area-inset-right)) auto auto; margin: 0;
