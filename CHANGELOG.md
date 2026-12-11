@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-12-11
+
+### Ajouté
+- Horaires des heures creuses : déduits des changements de période (PTEC) des 14 derniers jours et affichés au survol (ou au toucher) de l'indicateur HP ● | ● HC.
+
 ## [0.6.0] - 2026-12-11
 
 ### Ajouté

@@ -2,10 +2,10 @@
 
 import { construireAppareils } from './appareils.js';
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
-import type { Conso, Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
-import { dessinerColonnes, dessinerCourbe, type PointCourbe } from './graphiques.js';
+import { afficherInfo, dessinerColonnes, dessinerCourbe, masquerInfo, type PointCourbe } from './graphiques.js';
 import { themeStore } from './theme-store.js';
 import { GROUPS, THEMES } from './themes.js';
 
@@ -84,9 +84,9 @@ function majDirect(d: Direct): void {
   const periode = $('periode');
   const etatPeriode = m ? (m.ptec.startsWith('HC') ? 'hc' : 'hp') : 'inconnue';
   periode.dataset.periode = etatPeriode;
-  periode.title = etatPeriode === 'hc' ? 'Heures creuses en cours'
+  libellePeriode = etatPeriode === 'hc' ? 'Heures creuses en cours'
     : etatPeriode === 'hp' ? 'Heures pleines en cours' : 'Période tarifaire inconnue';
-  periode.setAttribute('aria-label', periode.title);
+  majLibellePeriode();
 
   // État du capteur
   const c = d.capteur;
@@ -161,6 +161,64 @@ function majCout(id: string, c: Conso): void {
     : 'Énergie seule (abonnement non renseigné)';
 }
 
+
+// ---------- Horaires des heures creuses (infobulle de l'indicateur HP / HC) ----------
+
+let libellePeriode = 'Période tarifaire inconnue';
+let plages: PlagesHc | null = null;
+
+// espaces insécables : « 14 h 00 » ne doit pas être coupé
+const heureMinute = (m: number) => `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}`;
+
+function lignesPeriode(): string[] {
+  const lignes = [libellePeriode];
+  if (!plages || !plages.plages.length) {
+    lignes.push('Horaires des heures creuses pas encore relevés :', 'il faut observer un changement de période.');
+    return lignes;
+  }
+  lignes.push('Heures creuses :');
+  for (const p of plages.plages) {
+    lignes.push(`• ${p.debut === null ? '…' : heureMinute(p.debut)} – ${p.fin === null ? '…' : heureMinute(p.fin)}`);
+  }
+  if (plages.complet && plages.dureeMinutes !== null) {
+    const h = Math.floor(plages.dureeMinutes / 60), m = plages.dureeMinutes % 60;
+    lignes.push(`Soit ${h}\u00a0h${m ? `\u00a0${String(m).padStart(2, '0')}` : ''} par jour, le reste en heures pleines`);
+  } else {
+    lignes.push('Relevé en cours (« … » : pas encore observé)');
+  }
+  const j = plages.joursObserves;
+  lignes.push(`D'après les changements de période des ${j < 1 ? 'dernières heures' : `${nb0.format(Math.min(14, Math.ceil(j)))} derniers jours`}`);
+  return lignes;
+}
+
+function majLibellePeriode(): void {
+  $('periode').setAttribute('aria-label', lignesPeriode().join('. '));
+}
+
+async function majPlages(): Promise<void> {
+  plages = await lire<PlagesHc>('/api/plages');
+  majLibellePeriode();
+}
+
+function construirePeriode(): void {
+  const periode = $('periode');
+  let affichee = false;   // l'infobulle actuelle est celle de l'indicateur
+  const montrer = (x: number, y: number) => { affichee = true; afficherInfo(lignesPeriode(), x, y); };
+  periode.addEventListener('pointerenter', ev => montrer(ev.clientX, ev.clientY + 12));
+  periode.addEventListener('pointermove', ev => montrer(ev.clientX, ev.clientY + 12));
+  periode.addEventListener('pointerdown', ev => montrer(ev.clientX, ev.clientY + 12));   // téléphone : au toucher
+  // au toucher, le doigt levé « quitte » l'élément : l'infobulle reste jusqu'au prochain toucher ailleurs
+  periode.addEventListener('pointerleave', ev => { if (ev.pointerType !== 'touch') { affichee = false; masquerInfo(); } });
+  // phase de capture : passe avant les graphiques, qui peuvent ensuite afficher leur propre infobulle
+  document.addEventListener('pointerdown', ev => {
+    if (affichee && !periode.contains(ev.target as Node)) { affichee = false; masquerInfo(); }
+  }, { capture: true });
+  periode.addEventListener('focus', () => {
+    const r = periode.getBoundingClientRect();
+    montrer(r.left, r.bottom + 6);
+  });
+  periode.addEventListener('blur', () => { if (affichee) { affichee = false; masquerInfo(); } });
+}
 
 // ---------- Vue circulaire ----------
 
@@ -659,6 +717,7 @@ construireReglages();
 construireChoixConso();
 construireJournal();
 construireAppareils();
+construirePeriode();
 construireEtiquette(() => void majJournal().catch(signalerErreur));
 appliquerAffichage();
 
@@ -668,6 +727,7 @@ boucle(majEnergie, () => 60_000);
 boucle(async () => { if (affichage === 'journal' && jourJournal === aujourdhuiLocal()) await majJournal(); }, () => 60_000);
 boucle(majHistorique, () => 5 * 60_000);
 boucle(majDiagnostic, () => 30_000);
+boucle(majPlages, () => 10 * 60_000);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;

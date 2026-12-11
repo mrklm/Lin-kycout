@@ -172,6 +172,26 @@ export class Base {
     return heures;
   }
 
+  /**
+   * Changements de période (PTEC) depuis `de` : première mesure de chaque nouvelle période.
+   * Un changement après un trou de plus de `trou` ms est ignoré (heure trop imprécise).
+   */
+  bascules(de: number, trou = 120_000): { ts: number; vers: 'HC' | 'HP' }[] {
+    return this.db.prepare(`
+      SELECT ts, ptec FROM (
+        SELECT ts, ptec, LAG(ptec) OVER (ORDER BY ts) AS avant, LAG(ts) OVER (ORDER BY ts) AS ts_avant
+        FROM mesures WHERE ts >= ?
+      ) WHERE avant IS NOT NULL AND substr(ptec, 1, 2) <> substr(avant, 1, 2) AND ts - ts_avant <= ?
+        AND substr(ptec, 1, 2) IN ('HC', 'HP')`).all(de, trou)
+      .map(l => ({ ts: Number(l.ts), vers: String(l.ptec).slice(0, 2) as 'HC' | 'HP' }));
+  }
+
+  /** Horodatage de la plus ancienne mesure brute depuis `de`. */
+  premiereMesure(de: number): number | null {
+    const r = this.db.prepare('SELECT MIN(ts) AS t FROM mesures WHERE ts >= ?').get(de);
+    return r?.t === null || r?.t === undefined ? null : Number(r.t);
+  }
+
   compter(): { nbMesures: number; nbMinutes: number; premiere: number | null } {
     const m = this.db.prepare('SELECT COUNT(*) AS n, MIN(ts) AS premiere FROM mesures').get()!;
     const mi = this.db.prepare('SELECT COUNT(*) AS n, MIN(ts) AS premiere FROM minutes').get()!;

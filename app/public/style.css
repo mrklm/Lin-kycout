@@ -63,6 +63,8 @@ p { margin: 0; }
   background: var(--panel); color: var(--panel-fg); border: 1px solid var(--trait);
 }
 .led-texte { opacity: .45; }
+.led { cursor: help; }
+.led:focus-visible { outline: 2px solid var(--panel-link); outline-offset: 2px; }
 .led-separateur { width: 1px; height: 12px; margin: 0 2px; background: var(--axe); }
 .led-ampoule {
   width: 10px; height: 10px; border-radius: 50%;

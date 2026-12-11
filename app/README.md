@@ -23,6 +23,7 @@ Deux affichages au choix :
 
 - **Journal des événements** : chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie pour voir ce qui consomme le plus. Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
 - **Appareils** (Réglages → onglet Appareils) : fiche de chaque appareil (nom, catégorie, puissance de plaque facultative) et **mode apprentissage**. Choisissez l'appareil, cliquez sur « Commencer », attendez que la puissance soit stable, allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple (signature) de l'appareil. Plusieurs exemples affinent sa puissance et sa durée typiques (médianes). Les appareils appris apparaissent ensuite par leur nom dans le journal.
+- **Horaires HP / HC** : survolez (ou touchez) l'indicateur HP ● | ● HC à droite du titre. Les horaires des heures creuses sont déduits des changements de période envoyés par le compteur (PTEC) sur les 14 derniers jours, à la minute près ; « … » signale une borne pas encore observée. Rien n'est écrit en dur : si Enedis change vos horaires, l'affichage suit.
 - **« C'est quoi ? »** (journal) : chaque événement a un bouton dans la colonne Appareil (ou cliquez sur son trait dans la frise). Choisissez l'appareil (ceux de puissance proche sont proposés en premier) ou créez-en un au passage : l'événement devient un exemple de plus pour cet appareil. Un événement déjà attribué affiche le nom de l'appareil ; un clic permet de retirer l'attribution.
 
 Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
@@ -139,5 +140,6 @@ npm run check     # vérification des types TypeScript
 | `POST /api/appareils/:id/signatures` | ajouter un exemple (événement détecté) |
 | `DELETE /api/signatures/:id` | supprimer un exemple |
 | `GET /api/apprentissage?de=ms` | marches apparues depuis `de` (mode apprentissage) |
+| `GET /api/plages` | horaires des heures creuses déduits des changements de période (14 derniers jours) |
 | `GET /api/etat` | informations techniques (version, taille de la base…) |
 | `GET /api/sante` | contrôle de bon fonctionnement (utilisé par Docker) |

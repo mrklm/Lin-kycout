@@ -3,7 +3,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Apprentissage, Direct, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Apprentissage, Direct, PlagesHc, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import { deduirePlages } from './plages.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
@@ -121,6 +122,19 @@ function puissance(ctx: Contexte, plage: Plage): SeriePuissance {
     ? ctx.base.serieBrute(de)
     : ctx.base.serieAgregee(de - (de % pas), pas);
   return { plage, pas: pas || ctx.config.intervalleMs, de, a, points };
+}
+
+/** Horaires HC (recalculés au plus toutes les 10 minutes : la requête parcourt 14 jours de mesures). */
+let cachePlages: { quand: number; valeur: PlagesHc } | null = null;
+function plagesHc(ctx: Contexte): PlagesHc {
+  const maintenant = Date.now();
+  if (cachePlages && maintenant - cachePlages.quand < 10 * 60_000) return cachePlages.valeur;
+  const de = maintenant - 14 * J;
+  const premiere = ctx.base.premiereMesure(de);
+  const jours = premiere === null ? 0 : Math.round(((maintenant - premiere) / J) * 10) / 10;
+  const valeur = deduirePlages(ctx.base.bascules(de), ctx.config.fuseau, jours);
+  cachePlages = { quand: maintenant, valeur };
+  return valeur;
 }
 
 async function etat(ctx: Contexte): Promise<Etat> {
@@ -283,6 +297,8 @@ async function apiLecture(ctx: Contexte, url: URL, res: ServerResponse): Promise
       const profil: Profil = { jours: n, heures: ctx.base.profilHoraire(ajouterJours(aujourdhui, 1 - n)) };
       return envoyerJson(res, 200, profil);
     }
+    case '/api/plages':
+      return envoyerJson(res, 200, plagesHc(ctx));
     case '/api/etat':
       return envoyerJson(res, 200, await etat(ctx));
     default:

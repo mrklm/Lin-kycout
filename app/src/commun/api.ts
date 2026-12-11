@@ -186,3 +186,12 @@ export interface Apprentissage {
   papp: number | null;  // dernière puissance mesurée
   evenements: Evenement[];
 }
+
+/** Horaires des heures creuses déduits des changements de période (PTEC). Minutes depuis minuit, heure locale. */
+export interface PlagesHc {
+  plages: { debut: number | null; fin: number | null }[];  // null : borne pas encore observée
+  complet: boolean;            // toutes les plages ont un début et une fin
+  dureeMinutes: number | null; // durée totale des HC par jour (si complet)
+  joursObserves: number;       // jours d'historique analysés
+  bascules: number;            // changements de période observés
+}
