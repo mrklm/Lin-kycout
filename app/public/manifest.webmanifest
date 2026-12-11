@@ -1,0 +1,11 @@
+{
+  "name": "Linky La Muse",
+  "short_name": "Linky",
+  "description": "Consommation électrique en temps réel",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#151515",
+  "theme_color": "#151515",
+  "lang": "fr",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,15 @@
+{
+  // Compilation du tableau de bord (navigateur) vers public/js
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "rootDir": "src",
+    "outDir": "public/js",
+    "skipLibCheck": true
+  },
+  "include": ["src/web", "src/commun"]
+}

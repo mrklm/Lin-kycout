@@ -1,0 +1,190 @@
+// Serveur HTTP : API JSON (/api/...) et fichiers du tableau de bord (public/).
+
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import type { Direct, Etat, Jour, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Base } from './base.ts';
+import { consoParJour, parMois, total } from './calculs.ts';
+import type { Collecteur } from './collecteur.ts';
+import type { Config } from './config.ts';
+import { ajouterJours, joursDansMois, partiesLocales } from './temps.ts';
+
+const DOSSIER_PUBLIC = path.resolve(import.meta.dirname, '../../public');
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
+  '.json': 'application/json',
+};
+
+const H = 3_600_000, J = 24 * H;
+const PLAGES: Record<Plage, { duree: number; pas: number }> = {
+  '1h': { duree: H, pas: 0 },            // 0 = mesures brutes
+  '6h': { duree: 6 * H, pas: 60_000 },
+  '24h': { duree: J, pas: 5 * 60_000 },
+  '7j': { duree: 7 * J, pas: 30 * 60_000 },
+  '30j': { duree: 30 * J, pas: 2 * H },
+};
+
+export interface Contexte {
+  config: Config;
+  base: Base;
+  collecteur: Collecteur;
+  version: string;
+  demarrage: number;
+}
+
+function envoyerJson(res: ServerResponse, code: number, donnees: unknown): void {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(donnees));
+}
+
+function entierBorne(v: string | null, defaut: number, min: number, max: number): number {
+  const n = Number(v);
+  return Number.isInteger(n) && v !== null ? Math.min(max, Math.max(min, n)) : defaut;
+}
+
+/** Jours calculés (conso + talon) entre `de` et `a` inclus. */
+function jours(ctx: Contexte, de: string, a: string): Jour[] {
+  const { config, base } = ctx;
+  const maintenant = partiesLocales(Date.now(), config.fuseau);
+  // un jour de plus pour connaître l'index de début du lendemain
+  const lignes = base.lignesJours(de, ajouterJours(a, 1));
+  const talons = base.talons(de, a);
+  return consoParJour(lignes, config.prix, { jour: maintenant.jour, minutes: maintenant.heure * 60 + maintenant.minute })
+    .filter(j => j.jour <= a)
+    .map(j => ({ ...j, talon: talons.get(j.jour) ?? null }));
+}
+
+function direct(ctx: Contexte): Direct {
+  const { config, collecteur } = ctx;
+  const maintenant = Date.now();
+  const { jour } = partiesLocales(maintenant, config.fuseau);
+  const debutMois = `${jour.slice(0, 8)}01`;
+  const hier = ajouterJours(jour, -1);
+  const js = jours(ctx, debutMois < hier ? debutMois : hier, jour);
+
+  const auj = js.find(j => j.jour === jour);
+  const jHier = js.find(j => j.jour === hier);
+  const duMois = js.filter(j => j.jour >= debutMois);
+  const mois = total(duMois, config.prix);
+
+  // Projection : coût moyen par jour mesuré complet, étendu au mois entier
+  const complets = duMois.filter(j => !j.partiel && j.jour !== jour);
+  const projection = complets.length >= 3
+    ? Math.round(total(complets, config.prix).cout / complets.length * joursDansMois(jour.slice(0, 7)) * 100) / 100
+    : null;
+
+  return {
+    maintenant,
+    mesure: collecteur.derniere,
+    capteur: collecteur.etat,
+    isousc: collecteur.isousc,
+    seuils: config.seuils,
+    prix: config.prix,
+    aujourdhui: auj
+      ? { hp: auj.hp, hc: auj.hc, cout: auj.cout, partiel: auj.partiel }
+      : { hp: 0, hc: 0, cout: 0, partiel: true },
+    hier: jHier ? { hp: jHier.hp, hc: jHier.hc, cout: jHier.cout, partiel: jHier.partiel } : null,
+    mois: { ...mois, projection },
+  };
+}
+
+function puissance(ctx: Contexte, plage: Plage): SeriePuissance {
+  const { duree, pas } = PLAGES[plage];
+  const a = Date.now(), de = a - duree;
+  const points = pas === 0
+    ? ctx.base.serieBrute(de)
+    : ctx.base.serieAgregee(de - (de % pas), pas);
+  return { plage, pas: pas || ctx.config.intervalleMs, de, a, points };
+}
+
+async function etat(ctx: Contexte): Promise<Etat> {
+  let taille = 0;
+  for (const suffixe of ['', '-wal']) {
+    try { taille += (await stat(path.join(ctx.config.dossierDonnees, `linky.db${suffixe}`))).size; } catch { /* absent */ }
+  }
+  return {
+    version: ctx.version,
+    demarrage: ctx.demarrage,
+    ...ctx.base.compter(),
+    tailleOctets: taille,
+    intervalleSecondes: ctx.config.intervalleMs / 1000,
+    retentionJours: ctx.config.retentionJours,
+  };
+}
+
+async function api(ctx: Contexte, url: URL, res: ServerResponse): Promise<void> {
+  const aujourdhui = partiesLocales(Date.now(), ctx.config.fuseau).jour;
+  switch (url.pathname) {
+    case '/api/sante':
+      return envoyerJson(res, 200, { ok: true });
+    case '/api/direct':
+      return envoyerJson(res, 200, direct(ctx));
+    case '/api/puissance': {
+      const plage = url.searchParams.get('plage') ?? '24h';
+      if (!(plage in PLAGES)) return envoyerJson(res, 400, { erreur: 'Plage inconnue' });
+      return envoyerJson(res, 200, puissance(ctx, plage as Plage));
+    }
+    case '/api/jours': {
+      const n = entierBorne(url.searchParams.get('n'), 30, 1, 3660);
+      return envoyerJson(res, 200, jours(ctx, ajouterJours(aujourdhui, 1 - n), aujourdhui));
+    }
+    case '/api/mois': {
+      const n = entierBorne(url.searchParams.get('n'), 12, 1, 120);
+      const d = new Date(`${aujourdhui.slice(0, 7)}-01T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() - (n - 1));
+      const js = jours(ctx, d.toISOString().slice(0, 10), aujourdhui);
+      return envoyerJson(res, 200, parMois(js, ctx.config.prix));
+    }
+    case '/api/profil': {
+      const n = entierBorne(url.searchParams.get('jours'), 30, 1, 365);
+      const profil: Profil = { jours: n, heures: ctx.base.profilHoraire(ajouterJours(aujourdhui, 1 - n)) };
+      return envoyerJson(res, 200, profil);
+    }
+    case '/api/etat':
+      return envoyerJson(res, 200, await etat(ctx));
+    default:
+      return envoyerJson(res, 404, { erreur: 'Adresse inconnue' });
+  }
+}
+
+async function fichier(url: URL, res: ServerResponse): Promise<void> {
+  const relatif = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  const chemin = path.resolve(DOSSIER_PUBLIC, `.${relatif}`);
+  if (!chemin.startsWith(DOSSIER_PUBLIC + path.sep)) {
+    res.writeHead(403).end();
+    return;
+  }
+  try {
+    const contenu = await readFile(chemin);
+    res.writeHead(200, {
+      'Content-Type': TYPES[path.extname(chemin)] ?? 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+    });
+    res.end(contenu);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Page introuvable');
+  }
+}
+
+export function creerServeur(ctx: Contexte): Server {
+  return createServer((req: IncomingMessage, res: ServerResponse) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405).end();
+      return;
+    }
+    const traitement = url.pathname.startsWith('/api/') ? api(ctx, url, res) : fichier(url, res);
+    traitement.catch(e => {
+      console.error(`Erreur sur ${url.pathname} :`, e);
+      if (!res.headersSent) envoyerJson(res, 500, { erreur: 'Erreur interne du serveur' });
+      else res.end();
+    });
+  });
+}

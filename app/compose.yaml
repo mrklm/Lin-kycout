@@ -1,0 +1,17 @@
+# Tableau de bord Linky : collecte (ESP32 → base SQLite) + page web.
+# Démarrage : docker compose up -d --build
+services:
+  linky:
+    build: .
+    image: linky-la-muse
+    container_name: linky
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: Europe/Paris
+    ports:
+      - "${PORT_HOTE:-8095}:8080"
+    volumes:
+      - ./data:/data

@@ -1,0 +1,121 @@
+// Interroge l'ESP32 (GET /json) à intervalle régulier et enregistre chaque mesure.
+// Aucune modification du firmware n'est nécessaire.
+
+import type { EtatCapteur, Mesure } from '../commun/api.ts';
+import type { Base } from './base.ts';
+
+/** Au-delà de cet âge (s), les valeurs de l'ESP32 sont considérées comme périmées. */
+const AGE_MAX_S = 15;
+
+export interface LectureEsp {
+  papp: number; iinst: number; hchc: number; hchp: number; ptec: string;
+  isousc: number | null;
+  age: number;
+  erreurs: number | null;
+  lignesOk: number | null;
+}
+
+const entier = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null;
+
+/**
+ * Valide la réponse JSON de l'ESP32. Renvoie null si une valeur essentielle manque
+ * (l'ESP32 envoie -1 tant qu'il n'a pas reçu l'étiquette correspondante).
+ */
+export function lireReponseEsp(json: unknown): LectureEsp | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const o = json as Record<string, unknown>;
+  const papp = entier(o.papp), iinst = entier(o.iinst), hchc = entier(o.hchc), hchp = entier(o.hchp);
+  const ptec = typeof o.ptec === 'string' ? o.ptec.trim() : '';
+  if (papp === null || iinst === null || hchc === null || hchp === null) return null;
+  if (papp < 0 || iinst < 0 || hchc <= 0 || hchp <= 0 || !/^H[CP]/.test(ptec)) return null;
+  const isousc = entier(o.isousc);
+  return {
+    papp, iinst, hchc, hchp, ptec,
+    isousc: isousc !== null && isousc > 0 ? isousc : null,
+    age: entier(o.age_s) ?? 0,
+    erreurs: entier(o.erreurs),
+    lignesOk: entier(o.lignes_ok),
+  };
+}
+
+export class Collecteur {
+  readonly etat: EtatCapteur;
+  isousc: number | null = null;
+  derniere: Mesure | null = null;
+  private base: Base;
+  private intervalleMs: number;
+  private minuteur: NodeJS.Timeout | null = null;
+  private actif = false;
+
+  constructor(base: Base, url: string, intervalleMs: number) {
+    this.base = base;
+    this.intervalleMs = intervalleMs;
+    this.etat = {
+      url, joignable: false, ticMuette: false,
+      derniereReponse: null, derniereErreur: null, erreursTic: null, lignesOk: null,
+    };
+    this.derniere = base.derniere();
+  }
+
+  demarrer(): void {
+    this.actif = true;
+    void this.tour();
+  }
+
+  arreter(): void {
+    this.actif = false;
+    if (this.minuteur) clearTimeout(this.minuteur);
+  }
+
+  private async tour(): Promise<void> {
+    const debut = Date.now();
+    await this.interroger();
+    if (this.actif) {
+      const attente = Math.max(200, this.intervalleMs - (Date.now() - debut));
+      this.minuteur = setTimeout(() => void this.tour(), attente);
+    }
+  }
+
+  async interroger(): Promise<void> {
+    let json: unknown;
+    try {
+      const rep = await fetch(`${this.etat.url}/json`, { signal: AbortSignal.timeout(4000) });
+      if (!rep.ok) throw new Error(`réponse HTTP ${rep.status}`);
+      json = await rep.json();
+    } catch (e) {
+      if (this.etat.joignable || this.etat.derniereErreur === null) {
+        console.warn(`ESP32 injoignable (${this.etat.url}) : ${(e as Error).message}`);
+      }
+      this.etat.joignable = false;
+      this.etat.derniereErreur = (e as Error).message;
+      return;
+    }
+
+    const maintenant = Date.now();
+    if (!this.etat.joignable) console.log(`ESP32 joignable (${this.etat.url})`);
+    this.etat.joignable = true;
+    this.etat.derniereErreur = null;
+    this.etat.derniereReponse = maintenant;
+
+    const l = lireReponseEsp(json);
+    const o = json as Record<string, unknown>;
+    this.etat.erreursTic = entier(o?.erreurs);
+    this.etat.lignesOk = entier(o?.lignes_ok);
+    if (!l || l.age > AGE_MAX_S) {
+      this.etat.ticMuette = true;
+      return;
+    }
+    this.etat.ticMuette = false;
+    if (l.isousc) this.isousc = l.isousc;
+
+    const mesure: Mesure = {
+      ts: maintenant - l.age * 1000,
+      papp: l.papp, iinst: l.iinst, hchc: l.hchc, hchp: l.hchp, ptec: l.ptec,
+    };
+    // Index en recul : lecture aberrante, on l'ignore
+    if (this.derniere && (mesure.hchc < this.derniere.hchc || mesure.hchp < this.derniere.hchp)) return;
+    this.base.ajouter(mesure);
+    this.derniere = mesure;
+  }
+}

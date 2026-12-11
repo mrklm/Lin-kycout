@@ -1,0 +1,405 @@
+// Tableau de bord : interroge l'API du serveur et met la page à jour.
+
+import type { Direct, Etat, Jour, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import { dessinerColonnes, dessinerCourbe, type PointCourbe } from './graphiques.js';
+import { themeStore } from './theme-store.js';
+import { GROUPS, THEMES } from './themes.js';
+
+// ---------- Formats ----------
+
+const nb0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nb1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nb2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nb4 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const fHeure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const fHeureSec = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fJourHeure = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fJourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
+const fJJMM = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' });
+const fJourLong = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const fMoisCourt = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
+const fMoisLong = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+const fDateHeure = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+
+const kwh = (x: number) => `${(x < 10 ? nb2 : nb1).format(x)} kWh`;
+const va = (x: number) => `${nb0.format(x)} VA`;
+const axeVA = (v: number) => (v >= 1000 ? `${nb1.format(v / 1000).replace(',0', '')} k` : nb0.format(v));
+const dateJour = (j: string) => new Date(`${j}T12:00:00`);
+const dateMois = (m: string) => new Date(`${m}-15T12:00:00`);
+const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function $(id: string): HTMLElement {
+  const e = document.getElementById(id);
+  if (!e) throw new Error(`Élément #${id} absent de la page`);
+  return e;
+}
+const texte = (id: string, t: string) => { $(id).textContent = t; };
+
+async function lire<T>(adresse: string): Promise<T> {
+  const r = await fetch(adresse, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`${adresse} : ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+// ---------- État ----------
+
+const PLAGES: Plage[] = ['1h', '6h', '24h', '7j', '30j'];
+const LIBELLES_PLAGE: Record<Plage, string> = { '1h': '1 h', '6h': '6 h', '24h': '24 h', '7j': '7 j', '30j': '30 j' };
+let plage: Plage = (PLAGES as string[]).includes(localStorage.getItem('linky.plage') ?? '')
+  ? localStorage.getItem('linky.plage') as Plage : '24h';
+
+let direct: Direct | null = null;
+let serie: SeriePuissance | null = null;
+let jours: Jour[] = [];
+let mois: Mois[] = [];
+let profil: Profil | null = null;
+
+// ---------- En direct ----------
+
+function majDirect(d: Direct): void {
+  direct = d;
+  const m = d.mesure;
+  const frais = m !== null && d.maintenant - m.ts < 60_000;
+
+  // Période tarifaire
+  const periode = $('periode');
+  if (m) {
+    const hc = m.ptec.startsWith('HC');
+    periode.replaceChildren(pastille(hc ? 'serie-hc' : 'serie-hp'), hc ? 'Heures creuses' : 'Heures pleines');
+  } else periode.textContent = 'Période inconnue';
+
+  // État du capteur
+  const c = d.capteur;
+  const capteur = $('capteur');
+  let etatCapteur: string;
+  if (!c.joignable) etatCapteur = '⚠ Capteur injoignable';
+  else if (c.ticMuette) etatCapteur = '⚠ Compteur non lu';
+  else etatCapteur = '● En direct';
+  capteur.textContent = etatCapteur;
+  capteur.classList.toggle('alerte', !c.joignable || c.ticMuette);
+  capteur.title = c.derniereErreur ?? (c.derniereReponse ? `Dernière réponse à ${fHeureSec.format(c.derniereReponse)}` : '');
+
+  // Puissance
+  texte('papp', frais ? nb0.format(m.papp) : '–');
+  const kva = d.isousc ? d.isousc * 200 : null;  // 45 A × 200 = 9 000 VA
+  texte('courant', frais ? `${m.iinst} A${d.isousc ? ` sur ${d.isousc} A souscrits` : ''}` : 'Aucune mesure récente');
+  const part = frais && kva ? Math.min(100, (m.papp / kva) * 100) : 0;
+  ($('jauge-rempli') as HTMLElement).style.width = `${part}%`;
+  $('jauge').setAttribute('aria-valuenow', String(Math.round(part)));
+  let niveau = '';
+  if (frais) {
+    if (m.papp >= d.seuils.alerte) niveau = '⚠ Puissance très élevée';
+    else if (m.papp >= d.seuils.attention) niveau = '⚠ Puissance élevée';
+    else niveau = 'Puissance normale';
+    if (kva) niveau += ` · ${nb0.format(part)} % des ${nb0.format(kva / 1000)} kVA souscrits`;
+  }
+  texte('niveau', niveau);
+  $('tuile-puissance').classList.toggle('alerte', frais && m.papp >= d.seuils.attention);
+
+  // Aujourd'hui
+  const a = d.aujourdhui;
+  texte('auj-kwh', kwh(a.hp + a.hc));
+  texte('auj-cout', euros.format(a.cout));
+  texte('auj-detail', `HP ${kwh(a.hp)} · HC ${kwh(a.hc)}${a.partiel ? ' · mesure incomplète' : ''}`);
+  const t = a.hp + a.hc;
+  ($('auj-barre-hc') as HTMLElement).style.flexGrow = String(t ? a.hc / t : 0);
+  ($('auj-barre-hp') as HTMLElement).style.flexGrow = String(t ? a.hp / t : 0);
+
+  // Hier
+  if (d.hier) {
+    texte('hier-kwh', kwh(d.hier.hp + d.hier.hc));
+    texte('hier-cout', euros.format(d.hier.cout));
+    texte('hier-detail', `HP ${kwh(d.hier.hp)} · HC ${kwh(d.hier.hc)}${d.hier.partiel ? ' · mesure incomplète' : ''}`);
+  } else {
+    texte('hier-kwh', '–');
+    texte('hier-cout', '');
+    texte('hier-detail', 'Pas encore de données');
+  }
+
+  // Mois
+  texte('mois-titre', majuscule(fMoisLong.format(d.maintenant)));
+  texte('mois-kwh', kwh(d.mois.hp + d.mois.hc));
+  texte('mois-cout', euros.format(d.mois.cout));
+  texte('mois-detail', d.mois.projection !== null
+    ? `Projection sur le mois : ≈ ${euros.format(d.mois.projection)}`
+    : 'Projection après 3 jours complets');
+
+  texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC, abonnement non compris.`);
+}
+
+function pastille(classe: string): HTMLSpanElement {
+  const s = document.createElement('span');
+  s.className = `pastille ${classe}`;
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
+
+// ---------- Courbe de puissance ----------
+
+const SOUS_TITRES: Record<Plage, string> = {
+  '1h': 'Chaque mesure (toutes les quelques secondes)',
+  '6h': 'Moyenne par minute ; zone pâle : minimum et maximum',
+  '24h': 'Moyenne par 5 minutes ; zone pâle : minimum et maximum',
+  '7j': 'Moyenne par 30 minutes ; zone pâle : minimum et maximum',
+  '30j': 'Moyenne par 2 heures ; zone pâle : minimum et maximum',
+};
+
+function dessinerPuissance(): void {
+  if (!serie) return;
+  const s = serie;
+  const brut = s.plage === '1h';
+  const axeT = (t: number) => (s.plage === '7j' ? fJourCourt.format(t) : s.plage === '30j' ? fJJMM.format(t) : fHeure.format(t));
+  dessinerCourbe($('g-puissance'), {
+    points: s.points.map(p => ({ t: p.t, v: p.moy, ...(brut ? {} : { min: p.min, max: p.max }) })),
+    pas: s.pas, de: s.de, a: s.a,
+    references: direct ? [
+      { valeur: direct.seuils.attention, libelle: `seuil d'attention ${va(direct.seuils.attention)}` },
+      { valeur: direct.seuils.alerte, libelle: `seuil d'alerte ${va(direct.seuils.alerte)}` },
+    ] : [],
+    formatAxeT: axeT,
+    formatAxeV: axeVA,
+    infos: (p: PointCourbe) => brut
+      ? [fJourHeure.format(p.t), va(p.v)]
+      : [fJourHeure.format(p.t), `Moyenne : ${va(p.v)}`, `Min – max : ${nb0.format(p.min ?? p.v)} – ${va(p.max ?? p.v)}`],
+    vide: 'Aucune mesure sur cette période. La collecte démarre dès que le capteur répond.',
+    hauteur: window.innerWidth < 600 ? 220 : 280,
+  });
+  texte('puissance-sous-titre', SOUS_TITRES[s.plage]);
+}
+
+async function majPuissance(): Promise<void> {
+  serie = await lire<SeriePuissance>(`/api/puissance?plage=${plage}`);
+  dessinerPuissance();
+}
+
+function construireOnglets(): void {
+  const zone = $('onglets');
+  for (const p of PLAGES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = LIBELLES_PLAGE[p];
+    b.setAttribute('aria-pressed', String(p === plage));
+    b.addEventListener('click', () => {
+      plage = p;
+      try { localStorage.setItem('linky.plage', p); } catch { /* stockage indisponible */ }
+      for (const autre of zone.querySelectorAll('button')) autre.setAttribute('aria-pressed', String(autre === b));
+      void majPuissance().catch(signalerErreur);
+    });
+    zone.appendChild(b);
+  }
+}
+
+// ---------- Historique ----------
+
+function ligneTableau(cellules: string[]): HTMLTableRowElement {
+  const tr = document.createElement('tr');
+  for (const c of cellules) {
+    const td = document.createElement('td');
+    td.textContent = c;
+    tr.appendChild(td);
+  }
+  return tr;
+}
+
+function dessinerJours(): void {
+  dessinerColonnes($('g-jours'), {
+    colonnes: jours.map(j => ({
+      libelle: fJJMM.format(dateJour(j.jour)),
+      valeurs: [j.hc, j.hp],
+      partiel: j.partiel,
+      infos: [
+        majuscule(fJourLong.format(dateJour(j.jour))) + (j.partiel ? ' (incomplet)' : ''),
+        `Heures pleines : ${kwh(j.hp)}`,
+        `Heures creuses : ${kwh(j.hc)}`,
+        `Total : ${kwh(j.hp + j.hc)} · ${euros.format(j.cout)}`,
+      ],
+    })),
+    classes: ['serie-hc', 'serie-hp'],
+    formatAxeV: v => nb0.format(v),
+    vide: 'Aucune journée enregistrée pour le moment.',
+  });
+  $('tab-jours').replaceChildren(...jours.slice().reverse().map(j => ligneTableau([
+    fJJMM.format(dateJour(j.jour)) + (j.partiel ? ' *' : ''),
+    nb2.format(j.hp), nb2.format(j.hc), nb2.format(j.hp + j.hc), euros.format(j.cout),
+    j.talon === null ? '–' : nb0.format(j.talon),
+  ])));
+}
+
+function dessinerMois(): void {
+  dessinerColonnes($('g-mois'), {
+    colonnes: mois.map(m => ({
+      libelle: fMoisCourt.format(dateMois(m.mois)),
+      valeurs: [m.hc, m.hp],
+      partiel: m.partiel,
+      infos: [
+        majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ` (${m.jours} j mesurés)` : ''),
+        `Heures pleines : ${kwh(m.hp)}`,
+        `Heures creuses : ${kwh(m.hc)}`,
+        `Total : ${kwh(m.hp + m.hc)} · ${euros.format(m.cout)}`,
+      ],
+    })),
+    classes: ['serie-hc', 'serie-hp'],
+    formatAxeV: v => nb0.format(v),
+    vide: 'Aucun mois enregistré pour le moment.',
+  });
+  $('tab-mois').replaceChildren(...mois.slice().reverse().map(m => ligneTableau([
+    majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ' *' : ''),
+    nb1.format(m.hp), nb1.format(m.hc), nb1.format(m.hp + m.hc), euros.format(m.cout), String(m.jours),
+  ])));
+}
+
+function dessinerProfil(): void {
+  if (!profil) return;
+  const heures = profil.heures;
+  const vide = heures.every(h => h === null);
+  dessinerColonnes($('g-profil'), {
+    colonnes: vide ? [] : heures.map((v, h) => ({
+      libelle: `${h} h`,
+      valeurs: [v ?? 0],
+      infos: [`De ${h} h à ${h + 1} h`, v === null ? 'Pas de mesure' : `Puissance moyenne : ${va(v)}`],
+    })),
+    classes: ['serie-ligne'],
+    formatAxeV: axeVA,
+    vide: 'Pas encore assez de mesures.',
+    hauteur: 200,
+  });
+  texte('profil-sous-titre', `Moyenne des ${profil.jours} derniers jours, en VA`);
+}
+
+function dessinerTalon(): void {
+  const avecTalon = jours.filter(j => j.talon !== null);
+  const points = avecTalon.map(j => ({ t: dateJour(j.jour).getTime(), v: j.talon as number }));
+  const jour = 86_400_000;
+  dessinerCourbe($('g-talon'), {
+    points,
+    pas: jour,
+    de: points.length ? points[0].t - jour / 2 : 0,
+    a: points.length ? points[points.length - 1].t + jour / 2 : 1,
+    formatAxeT: t => fJJMM.format(t),
+    formatAxeV: axeVA,
+    infos: p => [majuscule(fJourLong.format(p.t)), `Talon : ${va(p.v)}`],
+    vide: 'Le talon se mesure entre 1 h et 5 h du matin.',
+    hauteur: 200,
+    marqueurs: points.length <= 40,
+  });
+
+  // Tuile : dernière nuit terminée (après 5 h) ou nuit en cours
+  const heure = new Date().getHours();
+  const termine = avecTalon.filter(j => j.jour !== jours[jours.length - 1]?.jour || heure >= 5);
+  const dernier = termine[termine.length - 1];
+  texte('talon-va', dernier ? va(dernier.talon as number) : '–');
+  const moyenne = avecTalon.length ? avecTalon.reduce((s, j) => s + (j.talon as number), 0) / avecTalon.length : null;
+  texte('talon-detail', dernier
+    ? `Nuit du ${fJJMM.format(dateJour(dernier.jour))}${moyenne !== null && avecTalon.length > 1 ? ` · moyenne ${va(moyenne)}` : ''}`
+    : 'Mesuré entre 1 h et 5 h du matin');
+}
+
+async function majHistorique(): Promise<void> {
+  [jours, mois, profil] = await Promise.all([
+    lire<Jour[]>('/api/jours?n=30'),
+    lire<Mois[]>('/api/mois?n=12'),
+    lire<Profil>('/api/profil?jours=30'),
+  ]);
+  dessinerJours();
+  dessinerMois();
+  dessinerProfil();
+  dessinerTalon();
+}
+
+// ---------- Diagnostic ----------
+
+function octets(n: number): string {
+  if (n < 1024 * 1024) return `${nb0.format(n / 1024)} Ko`;
+  if (n < 1024 ** 3) return `${nb1.format(n / 1024 ** 2)} Mo`;
+  return `${nb2.format(n / 1024 ** 3)} Go`;
+}
+
+async function majDiagnostic(): Promise<void> {
+  const e = await lire<Etat>('/api/etat');
+  const c = direct?.capteur;
+  const lignes: [string, string][] = [
+    ['Capteur', c?.url ?? '–'],
+    ['Dernière réponse', c?.derniereReponse ? fDateHeure.format(c.derniereReponse) : 'jamais'],
+    ['Erreur', c?.derniereErreur ?? 'aucune'],
+    ['Lignes TIC valides (ESP32)', c?.lignesOk === null || c?.lignesOk === undefined ? '–' : nb0.format(c.lignesOk)],
+    ['Erreurs TIC (ESP32)', c?.erreursTic === null || c?.erreursTic === undefined ? '–' : nb0.format(c.erreursTic)],
+    ['Interrogation', `toutes les ${e.intervalleSecondes} s`],
+    ['Mesures brutes en base', nb0.format(e.nbMesures)],
+    ['Minutes agrégées', nb0.format(e.nbMinutes)],
+    ['Première donnée', e.premiere ? fDateHeure.format(e.premiere) : '–'],
+    ['Taille de la base', octets(e.tailleOctets)],
+    ['Conservation des mesures brutes', e.retentionJours > 0 ? `${e.retentionJours} jours` : 'illimitée'],
+    ['Version', `${e.version}, démarrée le ${fDateHeure.format(e.demarrage)}`],
+  ];
+  $('diagnostic').replaceChildren(...lignes.flatMap(([k, v]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    return [dt, dd];
+  }));
+}
+
+// ---------- Apparence ----------
+
+function construireSelecteurTheme(): void {
+  const select = $('theme-select') as HTMLSelectElement;
+  for (const groupe of GROUPS) {
+    const og = document.createElement('optgroup');
+    og.label = groupe;
+    for (const t of THEMES.filter(t => t.group === groupe)) og.appendChild(new Option(t.name, t.name));
+    select.appendChild(og);
+  }
+  const synchroniser = () => {
+    const { theme, storageUnavailable } = themeStore.getSnapshot();
+    select.value = theme.name;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.BG);
+    texte('theme-message', storageUnavailable ? 'Le thème ne peut pas être mémorisé sur cet appareil.' : '');
+  };
+  themeStore.subscribe(synchroniser);
+  select.addEventListener('change', () => themeStore.select(select.value));
+  synchroniser();
+}
+
+// ---------- Boucles de mise à jour ----------
+
+function signalerErreur(e: unknown): void {
+  console.error(e);
+  const c = $('capteur');
+  c.textContent = '⚠ Serveur injoignable';
+  c.classList.add('alerte');
+}
+
+function boucle(fonction: () => Promise<void>, ms: () => number): void {
+  const tour = async () => {
+    if (document.visibilityState === 'visible') await fonction().catch(signalerErreur);
+    setTimeout(() => void tour(), ms());
+  };
+  void tour();
+}
+
+themeStore.initialize();
+construireSelecteurTheme();
+construireOnglets();
+
+boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
+boucle(majPuissance, () => (plage === '1h' ? 10_000 : 60_000));
+boucle(majHistorique, () => 5 * 60_000);
+boucle(majDiagnostic, () => 30_000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  void lire<Direct>('/api/direct').then(majDirect).catch(signalerErreur);
+  void majPuissance().catch(signalerErreur);
+});
+
+let attenteRedim = 0;
+new ResizeObserver(() => {
+  clearTimeout(attenteRedim);
+  attenteRedim = window.setTimeout(() => {
+    dessinerPuissance();
+    dessinerJours();
+    dessinerMois();
+    dessinerProfil();
+    dessinerTalon();
+  }, 150);
+}).observe(document.querySelector('main')!);

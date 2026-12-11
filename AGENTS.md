@@ -6,7 +6,7 @@ Ce fichier donne à un agent de code (ou à moi-même plus tard) tout le context
 
 - Klm, électricien éclairagiste, bon niveau en installation électrique (NF C 15-100), bricoleur en électronique, **notions partielles en code**.
 - **Expliquer les choses**, en français, sans supposer un niveau de développeur professionnel. Donner les commandes complètes, dire où cliquer, et pourquoi.
-- Poste de travail : **macOS**, **IDE Arduino 2.x** pour l'ESP32. Un NAS avec Docker est disponible (modèle à préciser : Synology, QNAP… ?).
+- Poste de travail : **macOS**, **IDE Arduino 2.x** pour l'ESP32. Un NAS sous **OpenMediaVault** (OMV) avec Docker est disponible. Un poste Linux sert aussi au développement.
 - Il développe déjà en **TypeScript** (projet runKLMrun) : c'est le langage naturel pour l'application.
 
 ## Objectif
@@ -28,11 +28,12 @@ Linky (TIC) → PC817C → ESP32 (capteur) → Wi-Fi → NAS (Docker) → applic
 - **Affichages** : téléphone, ordinateur, tablette murale, éventuellement un écran e-ink (ESP-NOW ou MQTT).
 - La page web de l'ESP32 reste comme **affichage de secours**.
 
-Décisions encore ouvertes :
+Décisions prises (11/12/2026), voir `app/README.md` :
 
-1. **Transport** : le NAS interroge `/json` toutes les 2 à 5 s (aucune modification de l'ESP32), ou l'ESP32 publie en **MQTT** vers Mosquitto (plus propre, temps réel, plusieurs abonnés).
-2. **Stockage** : InfluxDB (séries temporelles) ou plus simple (SQLite, PostgreSQL/TimescaleDB).
-3. **Application** : backend + frontend TypeScript en conteneur Docker sur le NAS.
+1. **Transport** : le NAS interroge `/json` toutes les 5 s, sans modifier l'ESP32. MQTT reste possible plus tard.
+2. **Stockage** : SQLite (`node:sqlite`, intégré à Node), avec les mesures brutes et un agrégat par minute.
+3. **Application** : un seul conteneur Node 24 sur le NAS (OMV), qui assure la collecte, l'API et le tableau de bord. Le serveur est en TypeScript exécuté directement par Node ; le tableau de bord est en TypeScript compilé, sans framework ni bibliothèque de graphiques.
+4. **Couleurs** : aucune couleur imposée. On reprend le sélecteur de 16 thèmes de runKLMrun (`app/src/web/themes.ts`), et les graphiques dérivent leurs couleurs de l'accent du thème.
 
 ## Matériel (état au 11/12/2026 : fonctionne, 0 erreur)
 
@@ -104,6 +105,8 @@ Fichier : `firmware/linky_ESP32_interface/linky_ESP32_interface.ino` (Arduino, C
 - `talon_nuit` : minimum des moyennes minute entre 1 h et 5 h (VA).
 - `age_s` : secondes depuis la dernière ligne TIC valide (9999 = jamais).
 
+⚠ Le firmware actuellement téléversé (constaté le 11/12/2026) est une version antérieure à celle du dépôt : son `/json` ne contient ni `prix_*`, ni `seuil_*`, ni `jours`, mais contient `cout_jour`. L'application n'utilise que `papp`, `iinst`, `hchc`, `hchp`, `isousc`, `ptec`, `age_s`, `erreurs` et `lignes_ok`, qui sont présents dans les deux versions.
+
 `GET /histo` : `{ "min": [60 valeurs max, 1/minute], "quart": [96 valeurs max, 1/15 min] }`, du plus ancien au plus récent, en VA, `-1` = pas de donnée.
 
 ### Repères de bon fonctionnement
@@ -133,5 +136,5 @@ README.md                         présentation courte
 firmware/linky_ESP32_interface/   firmware actuel (à téléverser)
 firmware/archive/                 versions précédentes (diagnostic, ESP8266)
 docs/                             schéma de câblage
-app/                              future application TypeScript (vide)
+app/                              application TypeScript (collecte + tableau de bord, Docker)
 ```

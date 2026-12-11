@@ -1,0 +1,21 @@
+{
+  "name": "linky-la-muse",
+  "version": "0.1.0",
+  "description": "Collecte des données TIC du Linky (via l'ESP32) et tableau de bord de consommation",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server/main.ts",
+    "dev": "tsc -p tsconfig.web.json && node --watch --disable-warning=ExperimentalWarning src/server/main.ts",
+    "build": "tsc -p tsconfig.web.json",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.web.json --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151515">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Linky">
+  <title>Linky La Muse</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/web/app.js"></script>
+</head>
+<body>
+  <header class="entete">
+    <h1>Linky La Muse</h1>
+    <div class="etats">
+      <span id="periode" class="badge">–</span>
+      <span id="capteur" class="badge" aria-live="polite">Connexion…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="tuiles" aria-label="Résumé">
+      <article class="panel tuile principale" id="tuile-puissance">
+        <h2>Puissance apparente</h2>
+        <p class="hero"><span id="papp">–</span> <span class="unite">VA</span></p>
+        <p class="doux" id="courant">–</p>
+        <div class="jauge" id="jauge" role="meter" aria-label="Part de la puissance souscrite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="jauge-rempli"></div>
+        </div>
+        <p class="doux" id="niveau"></p>
+      </article>
+
+      <article class="panel tuile">
+        <h2>Aujourd'hui</h2>
+        <p class="valeur"><span id="auj-kwh">–</span></p>
+        <p class="cout" id="auj-cout"></p>
+        <div class="barre-segmentee" aria-hidden="true">
+          <span class="serie-hc" id="auj-barre-hc"></span><span class="serie-hp" id="auj-barre-hp"></span>
+        </div>
+        <p class="doux" id="auj-detail"></p>
+      </article>
+
+      <article class="panel tuile">
+        <h2>Hier</h2>
+        <p class="valeur" id="hier-kwh">–</p>
+        <p class="cout" id="hier-cout"></p>
+        <p class="doux" id="hier-detail"></p>
+      </article>
+
+      <article class="panel tuile">
+        <h2 id="mois-titre">Ce mois-ci</h2>
+        <p class="valeur" id="mois-kwh">–</p>
+        <p class="cout" id="mois-cout"></p>
+        <p class="doux" id="mois-detail"></p>
+      </article>
+
+      <article class="panel tuile">
+        <h2>Talon de nuit</h2>
+        <p class="valeur" id="talon-va">–</p>
+        <p class="doux" id="talon-detail"></p>
+        <p class="doux petit">Ce qui consomme en permanence : box, NAS, réfrigérateur, veilles…</p>
+      </article>
+    </section>
+
+    <section class="panel carte" aria-labelledby="t-puissance">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-puissance">Puissance apparente</h2>
+          <p class="doux petit" id="puissance-sous-titre"></p>
+        </div>
+        <div class="onglets" id="onglets" role="group" aria-label="Période affichée"></div>
+      </div>
+      <div class="zone-graphique" id="g-puissance"></div>
+    </section>
+
+    <section class="panel carte" aria-labelledby="t-jours">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-jours">Consommation par jour</h2>
+          <p class="doux petit">30 derniers jours, en kWh · colonne pâle : journée incomplète</p>
+        </div>
+        <ul class="legende">
+          <li><span class="pastille serie-hp"></span>Heures pleines</li>
+          <li><span class="pastille serie-hc"></span>Heures creuses</li>
+        </ul>
+      </div>
+      <div class="zone-graphique" id="g-jours"></div>
+      <details>
+        <summary>Afficher le tableau</summary>
+        <div class="tableau">
+          <table>
+            <thead><tr><th>Jour</th><th>HP (kWh)</th><th>HC (kWh)</th><th>Total (kWh)</th><th>Coût</th><th>Talon (VA)</th></tr></thead>
+            <tbody id="tab-jours"></tbody>
+          </table>
+          <p class="doux petit">* journée incomplète</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel carte" aria-labelledby="t-mois">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-mois">Consommation par mois</h2>
+          <p class="doux petit">12 derniers mois, en kWh · colonne pâle : mois incomplet</p>
+        </div>
+        <ul class="legende">
+          <li><span class="pastille serie-hp"></span>Heures pleines</li>
+          <li><span class="pastille serie-hc"></span>Heures creuses</li>
+        </ul>
+      </div>
+      <div class="zone-graphique" id="g-mois"></div>
+      <details>
+        <summary>Afficher le tableau</summary>
+        <div class="tableau">
+          <table>
+            <thead><tr><th>Mois</th><th>HP (kWh)</th><th>HC (kWh)</th><th>Total (kWh)</th><th>Coût</th><th>Jours mesurés</th></tr></thead>
+            <tbody id="tab-mois"></tbody>
+          </table>
+          <p class="doux petit">* mois incomplet</p>
+        </div>
+      </details>
+    </section>
+
+    <div class="deux-colonnes">
+      <section class="panel carte" aria-labelledby="t-profil">
+        <h2 id="t-profil">Puissance moyenne par heure</h2>
+        <p class="doux petit" id="profil-sous-titre"></p>
+        <div class="zone-graphique" id="g-profil"></div>
+      </section>
+
+      <section class="panel carte" aria-labelledby="t-talon">
+        <h2 id="t-talon">Talon de nuit</h2>
+        <p class="doux petit">Puissance minimale entre 1 h et 5 h, en VA</p>
+        <div class="zone-graphique" id="g-talon"></div>
+      </section>
+    </div>
+
+    <section class="panel carte">
+      <details>
+        <summary>Diagnostic</summary>
+        <dl class="diagnostic" id="diagnostic"></dl>
+      </details>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p class="petit" id="note-prix"></p>
+    <section class="panel apparence" aria-labelledby="t-apparence">
+      <h2 id="t-apparence">Apparence</h2>
+      <label for="theme-select">Thème
+        <select id="theme-select"></select>
+      </label>
+      <p class="petit" id="theme-message" role="status"></p>
+    </section>
+  </footer>
+</body>
+</html>
