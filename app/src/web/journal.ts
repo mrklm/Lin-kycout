@@ -13,7 +13,7 @@ export interface FormatsJournal {
 
 export function infosEvenement(e: Evenement, f: FormatsJournal): string[] {
   return [
-    `${f.heure(e.debut)} → ${e.enCours ? 'en cours' : f.heure(e.fin)}`,
+    `${f.heure(e.debut)} → ${e.enCours ? 'en cours' : f.heure(e.fin)}${e.etiquette ? ` · ${e.etiquette.nom}` : ''}`,
     `Puissance : ${f.va(e.puissance)}`,
     `Fonctionnement : ${f.duree(e.duree)}${e.cycles > 1 ? ` en ${e.cycles} cycles` : ''}`,
     `Énergie : ≈ ${f.energie(e.energie)}`,
@@ -21,7 +21,9 @@ export function infosEvenement(e: Evenement, f: FormatsJournal): string[] {
 }
 
 /** Frise : chaque événement est un trait placé à son heure (abscisse) et à sa puissance (ordonnée). */
-export function dessinerFrise(conteneur: HTMLElement, j: Journal, evenements: Evenement[], f: FormatsJournal): void {
+export function dessinerFrise(
+  conteneur: HTMLElement, j: Journal, evenements: Evenement[], f: FormatsJournal, choisir: (e: Evenement) => void,
+): void {
   const W = conteneur.clientWidth, H = conteneur.clientHeight;
   if (W < 60 || H < 60) return;
   if (!evenements.length) {
@@ -69,6 +71,7 @@ export function dessinerFrise(conteneur: HTMLElement, j: Journal, evenements: Ev
     cible.addEventListener('pointermove', survol);
     cible.addEventListener('pointerdown', survol);
     cible.addEventListener('pointerleave', masquerInfo);
+    cible.addEventListener('click', () => { masquerInfo(); choisir(e); });
   }
   conteneur.replaceChildren(svg);
 }

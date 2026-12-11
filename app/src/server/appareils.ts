@@ -2,7 +2,7 @@
 // Chaque fonction renvoie la donnée propre, ou un message d'erreur (chaîne).
 // Fonctions pures, testées dans test/appareils.test.ts.
 
-import { CATEGORIES, type Categorie, type Evenement, type FicheAppareil, type NouvelleSignature } from '../commun/api.ts';
+import { CATEGORIES, type Categorie, type Evenement, type Signature, type FicheAppareil, type NouvelleSignature } from '../commun/api.ts';
 import { apparier, detecterMarches, OPTIONS_DETECTION, regrouper, type PointBrut } from './evenements.ts';
 
 const NOM_MAX = 40;
@@ -51,4 +51,23 @@ export function evenementsApprentissage(points: PointBrut[], de: number, mainten
   return regrouper(recents, o)
     .map(e => ({ ...e, energie: Math.round(e.energie) }))
     .sort((a, b) => b.puissance - a.puissance);
+}
+
+/**
+ * Attribue à chaque événement l'appareil d'une signature enregistrée au même instant
+ * (début à 30 s près, puissance comparable). Une signature ne sert qu'une fois.
+ */
+export function etiqueter(evenements: Evenement[], signatures: (Signature & { nom: string })[]): Evenement[] {
+  const libres = [...signatures];
+  return evenements.map(e => {
+    let meilleure = -1, ecart = Infinity;
+    libres.forEach((s, i) => {
+      const d = Math.abs(s.debut - e.debut);
+      const proche = Math.abs(s.puissance - e.puissance) <= Math.max(OPTIONS_DETECTION.toleranceMin, OPTIONS_DETECTION.tolerance * e.puissance);
+      if (d <= 30_000 && proche && d < ecart) { meilleure = i; ecart = d; }
+    });
+    if (meilleure < 0) return e;
+    const [s] = libres.splice(meilleure, 1);
+    return { ...e, etiquette: { appareil: s.appareil, nom: s.nom, signature: s.id } };
+  });
 }

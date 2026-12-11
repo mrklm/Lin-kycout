@@ -73,6 +73,14 @@ export interface Evenement {
   cycles: number;     // nombre de marches regroupées
   energie: number;    // Wh estimés (puissance × durée)
   enCours: boolean;
+  etiquette?: Etiquette;  // appareil attribué (journal uniquement)
+}
+
+/** Appareil attribué à un événement, par une signature enregistrée au même instant. */
+export interface Etiquette {
+  appareil: number;
+  nom: string;
+  signature: number;
 }
 
 export interface Journal {

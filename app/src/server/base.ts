@@ -247,6 +247,13 @@ export class Base {
     return Number(r.lastInsertRowid);
   }
 
+  /** Signatures dont le début tombe entre `de` et `a`, avec le nom de leur appareil. */
+  signaturesEntre(de: number, a: number): (Signature & { nom: string })[] {
+    return this.db.prepare(`
+      SELECT s.*, a.nom FROM signatures s JOIN appareils a ON a.id = s.appareil
+      WHERE s.debut >= ? AND s.debut < ? ORDER BY s.debut`).all(de, a) as unknown as (Signature & { nom: string })[];
+  }
+
   supprimerSignature(id: number): boolean {
     return Number(this.db.prepare('DELETE FROM signatures WHERE id = ?').run(id).changes) > 0;
   }

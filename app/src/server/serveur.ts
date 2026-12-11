@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Apprentissage, Direct, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
-import { evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
+import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
 import { consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
@@ -75,7 +75,7 @@ function journal(ctx: Contexte, jour: string, aujourdhui: string): Journal {
     seuil: OPTIONS_DETECTION.seuil,
     nbMesures: points.filter(p => p.ts >= debut && p.ts < fin).length,
     consoJour: jourCalcule ? Math.round((jourCalcule.hp + jourCalcule.hc) * 1000) / 1000 : null,
-    evenements: analyser(points, debut, fin, jour === aujourdhui),
+    evenements: etiqueter(analyser(points, debut, fin, jour === aujourdhui), ctx.base.signaturesEntre(debut - 60_000, fin + 60_000)),
   };
 }
 

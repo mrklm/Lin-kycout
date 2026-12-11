@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { NouvelleSignature } from '../src/commun/api.ts';
-import { evenementsApprentissage, lireFiche, lireSignature } from '../src/server/appareils.ts';
+import type { Evenement, NouvelleSignature } from '../src/commun/api.ts';
+import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from '../src/server/appareils.ts';
 import { Base } from '../src/server/base.ts';
 
 const T0 = 1_797_000_000_000, S = 5_000, MIN = 60_000;
@@ -86,4 +86,33 @@ test('apprentissage : un usage juste avant le début n’absorbe pas le nouveau'
   assert.equal(evs[0].debut, de + 30_000);
   assert.equal(evs[0].enCours, false);
   assert.equal(evs[0].cycles, 1);
+});
+
+test('étiquettes : signature au même instant et de puissance proche, utilisée une seule fois', () => {
+  const ev = (debut: number, puissance: number): Evenement =>
+    ({ debut, fin: debut + MIN, puissance, duree: MIN, cycles: 1, energie: 30, enCours: false });
+  const sig = (id: number, debut: number, puissance: number, nom: string) =>
+    ({ ...signature, id, appareil: id * 10, debut, puissance, cree: T0, nom });
+  const evs = [ev(T0, 2100), ev(T0 + 10 * MIN, 1200), ev(T0 + 20 * MIN, 1200), ev(T0 + 30 * MIN, 500)];
+  const sigs = [
+    sig(1, T0 + 5_000, 2150, 'Bouilloire'),        // 5 s d'écart : reconnue
+    sig(2, T0 + 10 * MIN, 1230, 'Radiateur'),       // même instant
+    sig(3, T0 + 30 * MIN, 1500, 'Four'),            // puissance trop différente
+  ];
+  const r = etiqueter(evs, sigs);
+  assert.deepEqual(r.map(e => e.etiquette?.nom ?? null), ['Bouilloire', 'Radiateur', null, null]);
+  assert.deepEqual(r[0].etiquette, { appareil: 10, nom: 'Bouilloire', signature: 1 });
+  assert.equal(evs[0].etiquette, undefined);   // les événements d'origine ne sont pas modifiés
+});
+
+test('base : signatures d’une période avec le nom de l’appareil', () => {
+  const base = new Base(':memory:', 'Europe/Paris');
+  const id = base.creerAppareil({ nom: 'Lave-linge', categorie: 'lavage', plaque: null })!;
+  base.ajouterSignature(id, { ...signature, source: 'journal' });
+  base.ajouterSignature(id, { ...signature, debut: T0 + 2 * 3_600_000, fin: T0 + 2 * 3_600_000 + MIN, duree: MIN });
+  const r = base.signaturesEntre(T0 - MIN, T0 + 3_600_000);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].nom, 'Lave-linge');
+  assert.equal(r[0].source, 'journal');
+  base.fermer();
 });

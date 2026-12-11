@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0] - 2026-12-11
+
+### Ajouté
+- Journal : colonne « Appareil » et fenêtre « C'est quoi ? » pour attribuer un événement à un appareil (existant ou créé au passage), ou retirer l'attribution ; clic possible sur la frise.
+- Les événements qui correspondent à une signature enregistrée affichent le nom de l'appareil.
+
+### Corrigé
+- L'attribut `hidden` est toujours respecté, même sur les éléments mis en forme.
+
 ## [0.4.0] - 2026-12-11
 
 ### Ajouté

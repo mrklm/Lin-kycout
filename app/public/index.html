@@ -105,6 +105,35 @@
     </div>
   </div>
 
+  <dialog id="etiquette" class="panel dialogue" aria-labelledby="t-etiquette">
+    <form method="dialog" id="etiquette-form">
+      <h2 id="t-etiquette">C'est quoi ?</h2>
+      <p class="petit" id="etiquette-evenement"></p>
+      <div id="etiquette-actuelle" hidden>
+        <p class="petit">Attribué à <strong id="etiquette-nom"></strong>.</p>
+        <button type="button" class="bascule" id="etiquette-retirer">Retirer l'attribution</button>
+      </div>
+      <div id="etiquette-choix">
+        <label class="ligne-champ" for="etiquette-appareil">Appareil
+          <select id="etiquette-appareil"></select>
+        </label>
+        <div id="etiquette-nouveau" hidden>
+          <label class="ligne-champ" for="etiquette-nom-nouveau">Nom
+            <input id="etiquette-nom-nouveau" type="text" maxlength="40" autocomplete="off">
+          </label>
+          <label class="ligne-champ" for="etiquette-categorie">Catégorie
+            <select id="etiquette-categorie"></select>
+          </label>
+        </div>
+      </div>
+      <p class="petit erreur" id="etiquette-erreur" role="alert"></p>
+      <div class="boutons">
+        <button type="submit" class="bascule" id="etiquette-valider" value="valider">Enregistrer</button>
+        <button type="submit" class="bascule" value="annuler" formnovalidate>Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
   <main id="principal" class="complet">
     <section class="tuiles" aria-label="Résumé">
       <article class="panel tuile principale" id="tuile-puissance">
@@ -233,7 +262,7 @@
       <div class="zone-graphique" id="g-journal"></div>
       <div class="tableau" id="liste-journal">
         <table>
-          <thead><tr><th>Début</th><th>Fin</th><th>Puissance</th><th>Fonctionnement</th><th>Cycles</th><th>Énergie ≈</th></tr></thead>
+          <thead><tr><th>Début</th><th>Fin</th><th>Puissance</th><th>Fonctionnement</th><th>Cycles</th><th>Énergie ≈</th><th>Appareil</th></tr></thead>
           <tbody id="tab-journal"></tbody>
         </table>
         <p class="doux petit">Marches de puissance d'au moins 80 VA, confirmées sur 10 s. Les cycles rapprochés d'une même puissance sont regroupés. Énergie estimée : puissance × durée.</p>

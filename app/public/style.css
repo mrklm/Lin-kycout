@@ -21,6 +21,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* l'attribut hidden l'emporte toujours sur display */
 
 body {
   margin: 0;
@@ -96,7 +97,6 @@ p { margin: 0; }
 .reglages-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .reglages-tete h2 { margin: 0; }
 .onglet-reglages { display: grid; gap: 12px; align-content: start; }
-.onglet-reglages[hidden] { display: none; }
 .reglages h3 { font-size: .85rem; margin: 0 0 6px; color: var(--doux); text-transform: uppercase; letter-spacing: .03em; }
 .reglages section { display: grid; gap: 8px; }
 .reglages input[type="text"], .reglages input[type="number"], .reglages select {
@@ -112,7 +112,6 @@ p { margin: 0; }
 .apprentissage { border: 1px solid var(--trait); border-radius: 8px; padding: 8px 12px 10px; }
 #app-choix { display: grid; gap: 8px; }
 #app-suivi { display: grid; gap: 6px; }
-#app-choix[hidden], #app-suivi[hidden], .fiche[hidden], .reglages [hidden] { display: none; }
 .etapes { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
 .suivi-direct { font-size: 1.4rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
 .liste-choix { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
@@ -287,3 +286,23 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
   .tuile.principale { grid-column: 1 / -1; }
   .hero { font-size: 2.3rem; }
 }
+
+/* ---------- Fenêtre « C'est quoi ? » (journal) ---------- */
+.dialogue {
+  width: min(360px, calc(100vw - 20px)); border: 1px solid var(--trait); padding: 14px 16px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / .35); color: var(--panel-fg);
+}
+.dialogue::backdrop { background: rgb(0 0 0 / .45); }
+.dialogue form { display: grid; gap: 10px; }
+.dialogue h2 { margin: 0; }
+.dialogue p { margin: 0; }
+#etiquette-choix, #etiquette-nouveau, #etiquette-actuelle { display: grid; gap: 8px; }
+.dialogue label { display: flex; gap: 8px; align-items: center; }
+.dialogue input[type="text"], .dialogue select {
+  font: inherit; font-size: .85rem; min-height: 30px; padding: 2px 6px; border-radius: 7px; min-width: 0;
+  border: 1px solid var(--trait); background: var(--field); color: var(--field-text);
+}
+.quoi { font: inherit; font-size: .75rem; min-height: 24px; padding: 1px 8px; }
+#tab-journal .appareil-nom { color: var(--panel-link); border-color: var(--panel-link); background: none; }
+#tab-journal td:last-child { text-align: left; }
+.graphique .evenement .zone-survol { cursor: pointer; }

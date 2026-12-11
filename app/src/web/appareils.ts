@@ -33,7 +33,7 @@ function creer<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTM
 }
 
 /** Appel à l'API ; en cas d'erreur, lève le message renvoyé par le serveur. */
-async function appeler<T>(adresse: string, methode = 'GET', corps?: unknown): Promise<T> {
+export async function appeler<T>(adresse: string, methode = 'GET', corps?: unknown): Promise<T> {
   const r = await fetch(adresse, {
     method: methode, cache: 'no-store',
     ...(corps === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }),

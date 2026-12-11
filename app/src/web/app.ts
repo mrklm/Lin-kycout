@@ -1,6 +1,7 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
 import { construireAppareils } from './appareils.js';
+import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
 import type { Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
@@ -469,7 +470,7 @@ function dessinerJournal(): void {
   if (!journal) return;
   const j = journal;
   const liste = evenementsFiltres();
-  dessinerFrise($('g-journal'), j, liste, formatsJournal);
+  dessinerFrise($('g-journal'), j, liste, formatsJournal, attribuer);
 
   const identifie = liste.reduce((s, e) => s + e.energie, 0) / 1000;
   let resume = `${liste.length} événement${liste.length > 1 ? 's' : ''} · ≈ ${kwh(identifie)} repérés`;
@@ -490,8 +491,25 @@ function dessinerJournal(): void {
     ]);
     if (e.enCours) tr.classList.add('en-cours');
     tr.title = infosEvenement(e, formatsJournal).join('\n');
+    const td = document.createElement('td');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = e.etiquette ? 'quoi bascule appareil-nom' : 'quoi bascule';
+    b.textContent = e.etiquette ? e.etiquette.nom : 'C’est quoi ?';
+    b.setAttribute('aria-label', e.etiquette
+      ? `${e.etiquette.nom} : modifier l’attribution de l’événement de ${fHeure.format(e.debut)}`
+      : `Attribuer l’événement de ${fHeure.format(e.debut)} à un appareil`);
+    b.addEventListener('click', () => attribuer(e));
+    td.append(b);
+    tr.append(td);
     return tr;
   }));
+}
+
+function attribuer(e: Evenement): void {
+  const description = `${fHeure.format(e.debut)} → ${e.enCours ? 'en cours' : fHeure.format(e.fin)} · ${va(e.puissance)} · `
+    + `${formatsJournal.duree(e.duree)}${e.cycles > 1 ? ` en ${e.cycles} cycles` : ''} · ≈ ${formatsJournal.energie(e.energie)}`;
+  void ouvrirEtiquette(e, description).catch(signalerErreur);
 }
 
 async function majJournal(): Promise<void> {
@@ -594,6 +612,7 @@ construireReglages();
 construireChoixConso();
 construireJournal();
 construireAppareils();
+construireEtiquette(() => void majJournal().catch(signalerErreur));
 appliquerAffichage();
 
 boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
