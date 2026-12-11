@@ -66,6 +66,7 @@ Brochage du PC817 vu de dessus : point en haut à gauche = 1, puis **sens invers
 - Trame : STX (0x02) … ETX (0x03). Chaque ligne : LF (0x0A) `ETIQUETTE` SP `VALEUR` SP `CHECKSUM` CR (0x0D).
 - Checksum (mode historique) : `((somme des caractères de ETIQUETTE + SP + VALEUR) & 0x3F) + 0x20`.
 - Étiquettes reçues chez nous : `ADCO`, `OPTARIF` (HC..), `ISOUSC` (45), `HCHC`, `HCHP` (index en Wh), `PTEC` (HP.. / HC..), `IINST` (A), `IMAX` (90), `PAPP` (VA, puissance **apparente**), `HHPHC` (A), `MOTDETAT`.
+- Horaires HC annoncés par EDF (valables jusqu'au 31/12/2026) : **0 h 50 – 7 h 20 et 14 h 20 – 15 h 50**, soit 8 h par jour. Ils peuvent changer en 2027 (réforme des heures creuses d'Enedis) : l'application les relève elle-même, rien n'est écrit en dur.
 - Constat : **les heures creuses incluent un créneau l'après-midi** (PTEC = HC.. le 11/12 à 14 h 45, fin observée à 15 h 50). Le découpage complet est relevé automatiquement par l'application (`/api/plages`, infobulle de l'indicateur HP / HC).
 - Ne pas publier la valeur `ADCO` (identifiant du compteur) dans un dépôt public.
 
