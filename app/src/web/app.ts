@@ -2,7 +2,7 @@
 
 import { construireAppareils } from './appareils.js';
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
-import type { Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import type { Conso, Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
 import { dessinerColonnes, dessinerCourbe, type PointCourbe } from './graphiques.js';
@@ -26,6 +26,9 @@ const fMoisCourt = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const fMoisLong = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
 const fDateHeure = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
+const eurosCourt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+/** Coût total d'une période : énergie + part d'abonnement. */
+const totalEuros = (c: Conso) => Math.round((c.cout + c.abonnement) * 100) / 100;
 const kwh = (x: number) => `${(x < 10 ? nb2 : nb1).format(x)} kWh`;
 const va = (x: number) => `${nb0.format(x)} VA`;
 const axeVA = (v: number) => (v >= 1000 ? `${nb1.format(v / 1000).replace(',0', '')} k` : nb0.format(v));
@@ -70,7 +73,9 @@ let affichage: Affichage = lireAffichage();
 // ---------- En direct ----------
 
 function majDirect(d: Direct): void {
+  const premiersPrix = direct === null;
   direct = d;
+  if (premiersPrix && jours.length) dessinerConso();   // l'historique est arrivé avant les prix
   const m = d.mesure;
   const frais = m !== null && d.maintenant - m.ts < 60_000;
 
@@ -114,7 +119,7 @@ function majDirect(d: Direct): void {
   // Aujourd'hui
   const a = d.aujourdhui;
   texte('auj-kwh', kwh(a.hp + a.hc));
-  texte('auj-cout', euros.format(a.cout));
+  majCout('auj-cout', a);
   texte('auj-detail', `HP ${kwh(a.hp)} · HC ${kwh(a.hc)}${a.partiel ? ' · mesure incomplète' : ''}`);
   const t = a.hp + a.hc;
   ($('auj-barre-hc') as HTMLElement).style.flexGrow = String(t ? a.hc / t : 0);
@@ -123,7 +128,7 @@ function majDirect(d: Direct): void {
   // Hier
   if (d.hier) {
     texte('hier-kwh', kwh(d.hier.hp + d.hier.hc));
-    texte('hier-cout', euros.format(d.hier.cout));
+    majCout('hier-cout', d.hier);
     texte('hier-detail', `HP ${kwh(d.hier.hp)} · HC ${kwh(d.hier.hc)}${d.hier.partiel ? ' · mesure incomplète' : ''}`);
   } else {
     texte('hier-kwh', '–');
@@ -134,13 +139,26 @@ function majDirect(d: Direct): void {
   // Mois
   texte('mois-titre', majuscule(fMoisLong.format(d.maintenant)));
   texte('mois-kwh', kwh(d.mois.hp + d.mois.hc));
-  texte('mois-cout', euros.format(d.mois.cout));
+  majCout('mois-cout', d.mois);
   texte('mois-detail', d.mois.projection !== null
     ? `Projection sur le mois : ≈ ${euros.format(d.mois.projection)}`
     : 'Projection après 3 jours complets');
 
   dessinerVueCirculaire();
-  texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC, abonnement non compris.`);
+  const abo = d.prix.abonnementMensuel;
+  texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC`
+    + (abo > 0
+      ? `, abonnement ${euros.format(abo)} par mois compris (${euros.format(abo * 12 / 365)} par jour).`
+      : ', abonnement non compris (réglage ABONNEMENT_MENSUEL du fichier .env).'));
+}
+
+/** Coût affiché dans une tuile : total, avec le détail énergie / abonnement en infobulle. */
+function majCout(id: string, c: Conso): void {
+  const e = $(id);
+  e.textContent = euros.format(totalEuros(c));
+  e.title = c.abonnement > 0
+    ? `Énergie ${euros.format(c.cout)} + abonnement ${euros.format(c.abonnement)}`
+    : 'Énergie seule (abonnement non renseigné)';
 }
 
 
@@ -155,7 +173,7 @@ function dessinerVueCirculaire(): void {
   dessinerCirculaire($('g-circulaire'), {
     energie,
     papp: frais && m ? m.papp : null,
-    jour: direct.aujourdhui,
+    jour: { ...direct.aujourdhui, cout: totalEuros(direct.aujourdhui) },
     formats: {
       heure: t => fHeureCourte.format(t),
       wh: x => (x >= 1000 ? `${nb1.format(x / 1000)} kWh` : `${nb0.format(x)} Wh`),
@@ -260,56 +278,69 @@ function enTete(colonnes: string[]): HTMLTableRowElement {
 function dessinerConso(): void {
   const zone = $('g-conso');
   $('legende-conso').hidden = vueConso === 'heures';
+  $('unite-conso').hidden = vueConso === 'heures';
+
+  const prix = direct?.prix ?? { hp: 0, hc: 0, abonnementMensuel: 0 };
+  const avecAbo = prix.abonnementMensuel > 0;
+  const enEuros = uniteConso === 'euros';
+  $('legende-abo').hidden = !(enEuros && avecAbo);
+
+  /** Segments d'une colonne (de bas en haut) : HC, HP, et l'abonnement en euros. */
+  const valeurs = (c: Conso) => (enEuros ? [c.hc * prix.hc, c.hp * prix.hp, c.abonnement] : [c.hc, c.hp]);
+  const detail = (c: Conso) => [
+    `Heures pleines : ${kwh(c.hp)} · ${euros.format(c.hp * prix.hp)}`,
+    `Heures creuses : ${kwh(c.hc)} · ${euros.format(c.hc * prix.hc)}`,
+    ...(avecAbo ? [`Abonnement : ${euros.format(c.abonnement)}`] : []),
+    `Total : ${kwh(c.hp + c.hc)} · ${euros.format(totalEuros(c))}`,
+  ];
+  const optionsUnite = {
+    classes: ['serie-hc', 'serie-hp', 'serie-abo'],
+    formatAxeV: enEuros ? (v: number) => `${eurosCourt.format(v)} €` : (v: number) => nb0.format(v),
+  };
+  const unite = enEuros ? (avecAbo ? 'en € TTC, abonnement compris' : 'en € TTC (énergie seule)') : 'en kWh';
+  /** Colonnes de coût du tableau : détail énergie / abonnement si l'abonnement est renseigné. */
+  const tetesCout = avecAbo ? ['Énergie', 'Abonnement', 'Total €'] : ['Coût'];
+  const cellulesCout = (c: Conso) => (avecAbo
+    ? [euros.format(c.cout), euros.format(c.abonnement), euros.format(totalEuros(c))]
+    : [euros.format(c.cout)]);
 
   if (vueConso === 'jours') {
-    texte('conso-sous-titre', '30 derniers jours, en kWh · pâle : incomplet');
+    texte('conso-sous-titre', `30 derniers jours, ${unite} · pâle : incomplet`);
     dessinerColonnes(zone, {
       colonnes: jours.map(j => ({
         libelle: fJJMM.format(dateJour(j.jour)),
-        valeurs: [j.hc, j.hp],
+        valeurs: valeurs(j),
         partiel: j.partiel,
-        infos: [
-          majuscule(fJourLong.format(dateJour(j.jour))) + (j.partiel ? ' (incomplet)' : ''),
-          `Heures pleines : ${kwh(j.hp)}`,
-          `Heures creuses : ${kwh(j.hc)}`,
-          `Total : ${kwh(j.hp + j.hc)} · ${euros.format(j.cout)}`,
-        ],
+        infos: [majuscule(fJourLong.format(dateJour(j.jour))) + (j.partiel ? ' (incomplet)' : ''), ...detail(j)],
       })),
-      classes: ['serie-hc', 'serie-hp'],
-      formatAxeV: v => nb0.format(v),
+      ...optionsUnite,
       vide: 'Aucune journée enregistrée pour le moment.',
     });
-    $('tete-conso').replaceChildren(enTete(['Jour', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', 'Coût', 'Talon (VA)']));
+    $('tete-conso').replaceChildren(enTete(['Jour', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', ...tetesCout, 'Talon (VA)']));
     $('tab-conso').replaceChildren(...jours.slice().reverse().map(j => ligneTableau([
       fJJMM.format(dateJour(j.jour)) + (j.partiel ? ' *' : ''),
-      nb2.format(j.hp), nb2.format(j.hc), nb2.format(j.hp + j.hc), euros.format(j.cout),
+      nb2.format(j.hp), nb2.format(j.hc), nb2.format(j.hp + j.hc), ...cellulesCout(j),
       j.talon === null ? '–' : nb0.format(j.talon),
     ])));
     texte('note-conso', '* journée incomplète');
   } else if (vueConso === 'mois') {
-    texte('conso-sous-titre', '12 derniers mois, en kWh · pâle : incomplet');
+    texte('conso-sous-titre', `12 derniers mois, ${unite} · pâle : incomplet`);
     dessinerColonnes(zone, {
       colonnes: mois.map(m => ({
         libelle: fMoisCourt.format(dateMois(m.mois)),
-        valeurs: [m.hc, m.hp],
+        valeurs: valeurs(m),
         partiel: m.partiel,
-        infos: [
-          majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ` (${m.jours} j mesurés)` : ''),
-          `Heures pleines : ${kwh(m.hp)}`,
-          `Heures creuses : ${kwh(m.hc)}`,
-          `Total : ${kwh(m.hp + m.hc)} · ${euros.format(m.cout)}`,
-        ],
+        infos: [majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ` (${m.jours} j mesurés)` : ''), ...detail(m)],
       })),
-      classes: ['serie-hc', 'serie-hp'],
-      formatAxeV: v => nb0.format(v),
+      ...optionsUnite,
       vide: 'Aucun mois enregistré pour le moment.',
     });
-    $('tete-conso').replaceChildren(enTete(['Mois', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', 'Coût', 'Jours']));
+    $('tete-conso').replaceChildren(enTete(['Mois', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', ...tetesCout, 'Jours']));
     $('tab-conso').replaceChildren(...mois.slice().reverse().map(m => ligneTableau([
       majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ' *' : ''),
-      nb1.format(m.hp), nb1.format(m.hc), nb1.format(m.hp + m.hc), euros.format(m.cout), String(m.jours),
+      nb1.format(m.hp), nb1.format(m.hc), nb1.format(m.hp + m.hc), ...cellulesCout(m), String(m.jours),
     ])));
-    texte('note-conso', '* mois incomplet');
+    texte('note-conso', avecAbo ? '* mois incomplet · abonnement compté pour les jours mesurés' : '* mois incomplet');
   } else {
     const heures = profil?.heures ?? [];
     texte('conso-sous-titre', `Puissance moyenne par heure de la journée, ${profil?.jours ?? 30} derniers jours, en VA`);
@@ -329,7 +360,23 @@ function dessinerConso(): void {
   }
 }
 
+type UniteConso = 'kwh' | 'euros';
+let uniteConso: UniteConso = (() => {
+  try { return localStorage.getItem('linky.unite') === 'euros' ? 'euros' : 'kwh'; } catch { return 'kwh'; }
+})();
+
 function construireChoixConso(): void {
+  const boutons = [...document.querySelectorAll<HTMLButtonElement>('#unite-conso button')];
+  const marquer = () => { for (const b of boutons) b.setAttribute('aria-pressed', String(b.dataset.unite === uniteConso)); };
+  marquer();
+  for (const b of boutons) {
+    b.addEventListener('click', () => {
+      uniteConso = b.dataset.unite === 'euros' ? 'euros' : 'kwh';
+      try { localStorage.setItem('linky.unite', uniteConso); } catch { /* stockage indisponible */ }
+      marquer();
+      dessinerConso();
+    });
+  }
   const select = $('choix-conso') as HTMLSelectElement;
   select.value = vueConso;
   select.addEventListener('change', () => {

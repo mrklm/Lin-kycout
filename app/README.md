@@ -27,7 +27,7 @@ Deux affichages au choix :
 
 Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
 
-Les coûts sont calculés avec les prix du fichier `.env`, sans l'abonnement. Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
+Les coûts sont calculés avec les prix du fichier `.env`. Si `ABONNEMENT_MENSUEL` est renseigné, chaque jour reçoit sa part d'abonnement (mensuel × 12 / 365) : tuiles, projection, graphique et tableau donnent alors le coût réel (le détail énergie / abonnement apparaît en infobulle et dans le tableau). Le bouton **kWh / €** de la carte Consommation affiche les colonnes en énergie ou en euros (HC, HP, puis l'abonnement en gris). Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
 
 ## Installation sur le NAS (OpenMediaVault)
 

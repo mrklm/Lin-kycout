@@ -15,6 +15,7 @@
   --trait: color-mix(in srgb, var(--panel-fg) 14%, var(--panel));
   --axe: color-mix(in srgb, var(--panel-fg) 35%, var(--panel));
   --serie-hp: var(--chart-line);
+  --serie-abo: color-mix(in srgb, var(--panel-fg) 40%, var(--panel));   /* abonnement : gris neutre */
   --serie-hc: #25A6FB;   /* remplacé par la teinte calculée pour le thème (couleurs.ts) */
   --ecart: 10px;
   color-scheme: var(--color-scheme);
@@ -174,6 +175,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 /* ---------- Graphiques (couleurs du thème uniquement) ---------- */
 .serie-hp { background: var(--serie-hp); fill: var(--serie-hp); }
 .serie-hc { background: var(--serie-hc); fill: var(--serie-hc); }
+.serie-abo { background: var(--serie-abo); fill: var(--serie-abo); }
 .serie-ligne { fill: var(--chart-line); }
 
 .graphique { display: block; touch-action: pan-y; }

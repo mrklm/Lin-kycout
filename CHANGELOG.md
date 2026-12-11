@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-11
+
+### Ajouté
+- Abonnement : réglage `ABONNEMENT_MENSUEL` (19,88 €/mois par défaut) ; chaque jour reçoit sa part (mensuel × 12 / 365), comprise dans les coûts des tuiles, la projection du mois, le graphique et le tableau (détail énergie / abonnement).
+- Carte Consommation : bouton kWh / € (colonnes HC, HP et abonnement en euros).
+
 ## [0.5.0] - 2026-12-11
 
 ### Ajouté

@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { consoParJour, parMois, total } from '../src/server/calculs.ts';
 import { ajouterJours, joursDansMois, partiesLocales } from '../src/server/temps.ts';
 
-const prix = { hp: 0.2, hc: 0.1 };
+const prix = { hp: 0.2, hc: 0.1, abonnementMensuel: 0 };
+const prixAbo = { hp: 0.2, hc: 0.1, abonnementMensuel: 18.25 };   // 18,25 × 12 / 365 = 0,60 € par jour
 const pleine = 1440;
 
 test('la conso d’un jour va jusqu’au premier index du lendemain', () => {
@@ -11,9 +12,9 @@ test('la conso d’un jour va jusqu’au premier index du lendemain', () => {
     { jour: '2026-12-10', c0: 1000, c1: 3900, p0: 5000, p1: 9000, nb: pleine },
     { jour: '2026-12-11', c0: 4000, c1: 4500, p0: 9100, p1: 9200, nb: 600 },
   ], prix, { jour: '2026-12-11', minutes: 600 });
-  assert.deepEqual(j[0], { jour: '2026-12-10', hc: 3, hp: 4.1, cout: 1.12, partiel: false });
+  assert.deepEqual(j[0], { jour: '2026-12-10', hc: 3, hp: 4.1, cout: 1.12, abonnement: 0, partiel: false });
   // jour en cours : jusqu'au dernier index ; 600 minutes sur 600 écoulées → complet
-  assert.deepEqual(j[1], { jour: '2026-12-11', hc: 0.5, hp: 0.1, cout: 0.07, partiel: false });
+  assert.deepEqual(j[1], { jour: '2026-12-11', hc: 0.5, hp: 0.1, cout: 0.07, abonnement: 0, partiel: false });
 });
 
 test('un jour suivi d’un trou ne prend pas l’index d’un jour éloigné', () => {
@@ -33,14 +34,21 @@ test('une journée mal couverte est marquée incomplète', () => {
 
 test('totaux et regroupement par mois', () => {
   const js = [
-    { jour: '2026-11-30', hp: 1, hc: 2, cout: 0.4, partiel: false },
-    { jour: '2026-12-01', hp: 3, hc: 1, cout: 0.7, partiel: false },
-    { jour: '2026-12-02', hp: 1, hc: 1, cout: 0.3, partiel: true },
+    { jour: '2026-11-30', hp: 1, hc: 2, cout: 0.4, abonnement: 0.6, partiel: false },
+    { jour: '2026-12-01', hp: 3, hc: 1, cout: 0.7, abonnement: 0.6, partiel: false },
+    { jour: '2026-12-02', hp: 1, hc: 1, cout: 0.3, abonnement: 0.6, partiel: true },
   ];
-  assert.deepEqual(total(js, prix), { hp: 5, hc: 4, cout: 1.4 });
-  const m = parMois(js, prix);
+  assert.deepEqual(total(js, prixAbo), { hp: 5, hc: 4, cout: 1.4, abonnement: 1.8 });
+  const m = parMois(js, prixAbo);
   assert.equal(m.length, 2);
-  assert.deepEqual(m[1], { mois: '2026-12', hp: 4, hc: 2, cout: 1, jours: 2, partiel: true });
+  assert.deepEqual(m[1], { mois: '2026-12', hp: 4, hc: 2, cout: 1, abonnement: 1.2, jours: 2, partiel: true });
+});
+
+test('part d’abonnement par jour : mensuel × 12 / 365', () => {
+  const [j] = consoParJour([{ jour: '2026-12-10', c0: 0, c1: 1000, p0: 0, p1: 1000, nb: pleine }],
+    prixAbo, { jour: '2026-12-11', minutes: 0 });
+  assert.equal(j.abonnement, 0.6);
+  assert.equal(j.cout, 0.3);   // l'énergie seule ne change pas
 });
 
 test('dates locales en Europe/Paris, changement d’heure compris', () => {

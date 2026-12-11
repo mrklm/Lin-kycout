@@ -1,15 +1,20 @@
 // Calculs de consommation à partir des index du compteur (fonctions pures, testées).
 
-import type { Conso, Jour, Mois } from '../commun/api.ts';
+import type { Conso, Jour, Mois, Prix } from '../commun/api.ts';
 import type { LigneJour } from './base.ts';
 import { ajouterJours, joursDansMois } from './temps.ts';
 
-export interface Prix { hp: number; hc: number }
+export type { Prix };
 
 const arrondi = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 
 export function cout(hp: number, hc: number, prix: Prix): number {
   return arrondi(hp * prix.hp + hc * prix.hc, 2);
+}
+
+/** Part de l'abonnement pour un jour (€) : abonnement mensuel × 12 / 365. */
+export function abonnementJour(prix: Prix): number {
+  return (prix.abonnementMensuel * 12) / 365;
 }
 
 /**
@@ -29,7 +34,7 @@ export function consoParJour(
     const hc = arrondi(((lie ? suivant.c0 : l.c1) - l.c0) / 1000);
     const hp = arrondi(((lie ? suivant.p0 : l.p1) - l.p0) / 1000);
     const attendu = l.jour === aujourdhui.jour ? aujourdhui.minutes : 1440;
-    return { jour: l.jour, hp, hc, cout: cout(hp, hc, prix), partiel: l.nb < attendu * 0.95 };
+    return { jour: l.jour, hp, hc, cout: cout(hp, hc, prix), abonnement: arrondi(abonnementJour(prix), 4), partiel: l.nb < attendu * 0.95 };
   });
 }
 
@@ -52,7 +57,8 @@ export function energieParIntervalle(lignes: LigneIntervalle[], pas: number): { 
 export function total(jours: Conso[], prix: Prix): Conso {
   const hp = arrondi(jours.reduce((s, j) => s + j.hp, 0));
   const hc = arrondi(jours.reduce((s, j) => s + j.hc, 0));
-  return { hp, hc, cout: cout(hp, hc, prix) };
+  const abonnement = arrondi(jours.reduce((s, j) => s + j.abonnement, 0), 2);
+  return { hp, hc, cout: cout(hp, hc, prix), abonnement };
 }
 
 export function parMois(jours: Omit<Jour, 'talon'>[], prix: Prix): Mois[] {

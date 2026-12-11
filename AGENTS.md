@@ -13,7 +13,7 @@ Ce fichier donne à un agent de code (ou à moi-même plus tard) tout le context
 
 Suivre la consommation électrique de la maison en temps réel, pour comprendre et réduire la facture.
 Contrat : Tarif Bleu EDF, **HP/HC, 9 kVA** (ISOUSC = 45 A).
-Prix au 1er août 2026 : HP 0,2142 €/kWh, HC 0,1589 €/kWh TTC.
+Prix au 1er août 2026 : HP 0,2142 €/kWh, HC 0,1589 €/kWh TTC. Abonnement : 19,88 €/mois TTC.
 
 **Prochaine étape : développer ma propre interface** (pas Home Assistant, pas Grafana).
 

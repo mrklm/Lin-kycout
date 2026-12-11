@@ -8,7 +8,7 @@ export interface Config {
   port: number;
   dossierDonnees: string;
   fuseau: string;
-  prix: { hp: number; hc: number };
+  prix: { hp: number; hc: number; abonnementMensuel: number };
   seuils: { attention: number; alerte: number };
   retentionJours: number;
 }
@@ -30,7 +30,7 @@ export function lireConfig(): Config {
     port: nombre('PORT', 8080),
     dossierDonnees: path.resolve(process.env.DOSSIER_DONNEES ?? 'data'),
     fuseau: process.env.FUSEAU ?? 'Europe/Paris',
-    prix: { hp: nombre('PRIX_HP', 0.2142), hc: nombre('PRIX_HC', 0.1589) },
+    prix: { hp: nombre('PRIX_HP', 0.2142), hc: nombre('PRIX_HC', 0.1589), abonnementMensuel: nombre('ABONNEMENT_MENSUEL', 19.88) },
     seuils: { attention: nombre('SEUIL_ATTENTION', 4500), alerte: nombre('SEUIL_ALERTE', 7000) },
     retentionJours: nombre('RETENTION_BRUT_JOURS', 0),
   };

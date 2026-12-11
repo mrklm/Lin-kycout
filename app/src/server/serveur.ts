@@ -7,7 +7,7 @@ import type { Apprentissage, Direct, Energie, Etat, Jour, Journal, Plage, Profil
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
-import { consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
+import { abonnementJour, consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
 import type { Collecteur } from './collecteur.ts';
 import type { Config } from './config.ts';
 import { ajouterJours, debutJour, joursDansMois, partiesLocales } from './temps.ts';
@@ -92,10 +92,11 @@ function direct(ctx: Contexte): Direct {
   const duMois = js.filter(j => j.jour >= debutMois);
   const mois = total(duMois, config.prix);
 
-  // Projection : coût moyen par jour mesuré complet, étendu au mois entier
+  // Projection : coût moyen par jour mesuré complet (énergie + part d'abonnement), étendu au mois entier
   const complets = duMois.filter(j => !j.partiel && j.jour !== jour);
+  const tc = total(complets, config.prix);
   const projection = complets.length >= 3
-    ? Math.round(total(complets, config.prix).cout / complets.length * joursDansMois(jour.slice(0, 7)) * 100) / 100
+    ? Math.round((tc.cout + tc.abonnement) / complets.length * joursDansMois(jour.slice(0, 7)) * 100) / 100
     : null;
 
   return {
@@ -106,9 +107,9 @@ function direct(ctx: Contexte): Direct {
     seuils: config.seuils,
     prix: config.prix,
     aujourdhui: auj
-      ? { hp: auj.hp, hc: auj.hc, cout: auj.cout, partiel: auj.partiel }
-      : { hp: 0, hc: 0, cout: 0, partiel: true },
-    hier: jHier ? { hp: jHier.hp, hc: jHier.hc, cout: jHier.cout, partiel: jHier.partiel } : null,
+      ? { hp: auj.hp, hc: auj.hc, cout: auj.cout, abonnement: auj.abonnement, partiel: auj.partiel }
+      : { hp: 0, hc: 0, cout: 0, abonnement: Math.round(abonnementJour(config.prix) * 10_000) / 10_000, partiel: true },
+    hier: jHier ? { hp: jHier.hp, hc: jHier.hc, cout: jHier.cout, abonnement: jHier.abonnement, partiel: jHier.partiel } : null,
     mois: { ...mois, projection },
   };
 }

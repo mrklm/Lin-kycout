@@ -14,7 +14,15 @@ export interface Mesure {
 export interface Conso {
   hp: number;
   hc: number;
-  cout: number;
+  cout: number;        // € : énergie seule
+  abonnement: number;  // € : part de l'abonnement pour la période (0 si non renseigné)
+}
+
+/** Prix TTC : kWh et abonnement mensuel (0 = non renseigné). */
+export interface Prix {
+  hp: number;
+  hc: number;
+  abonnementMensuel: number;
 }
 
 export interface EtatCapteur {
@@ -33,7 +41,7 @@ export interface Direct {
   capteur: EtatCapteur;
   isousc: number | null;
   seuils: { attention: number; alerte: number };
-  prix: { hp: number; hc: number };
+  prix: Prix;
   aujourdhui: Conso & { partiel: boolean };
   hier: (Conso & { partiel: boolean }) | null;
   mois: Conso & { projection: number | null };

@@ -197,9 +197,14 @@
             <option value="mois">Par mois</option>
             <option value="heures">Par heure</option>
           </select>
+          <div class="onglets" id="unite-conso" role="group" aria-label="Unité">
+            <button type="button" data-unite="kwh" aria-pressed="true">kWh</button>
+            <button type="button" data-unite="euros" aria-pressed="false">€</button>
+          </div>
           <ul class="legende" id="legende-conso">
             <li><span class="pastille serie-hp"></span>HP</li>
             <li><span class="pastille serie-hc"></span>HC</li>
+            <li id="legende-abo" hidden><span class="pastille serie-abo"></span>Abonnement</li>
           </ul>
           <button type="button" class="bascule" data-carte="carte-conso" aria-pressed="false">Tableau</button>
         </div>
