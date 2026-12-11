@@ -1,5 +1,10 @@
 # Changelog
 
+## [Non publié]
+
+### Documentation
+- README : montage électronique (matériel, câblage du PC817C, brochage), firmware ESP32 (IDE, Wi-Fi, téléversement, OTA) et vérifications de mise en service.
+
 ## [0.7.0] - 2026-12-11
 
 ### Ajouté
