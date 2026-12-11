@@ -1,4 +1,4 @@
-# Linky La Muse
+# Linky La Musse
 
 Suivi de la consommation électrique en temps réel à partir de la prise TIC du compteur Linky.
 

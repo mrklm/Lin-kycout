@@ -15,12 +15,12 @@ const base = new Base(path.join(config.dossierDonnees, 'linky.db'), config.fusea
 const collecteur = new Collecteur(base, config.linkyUrl, config.intervalleMs);
 const serveur = creerServeur({ config, base, collecteur, version, demarrage: Date.now() });
 
-console.log(`Linky La Muse ${version}`);
+console.log(`Linky La Musse ${version}`);
 console.log(`Capteur : ${config.linkyUrl}/json toutes les ${config.intervalleMs / 1000} s`);
 console.log(`Données : ${config.dossierDonnees}`);
 
 collecteur.demarrer();
-serveur.listen(config.port, () => console.log(`Tableau de bord : http://localhost:${config.port}`));
+serveur.listen(config.port, () => console.log(`Tableau de bord : port ${config.port}${process.env.PORT_HOTE ? ` (port ${process.env.PORT_HOTE} sur l'hôte)` : ''}`));
 
 // Purge quotidienne des mesures brutes, si une durée de conservation est fixée
 function purger(): void {

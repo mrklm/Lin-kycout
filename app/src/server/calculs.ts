@@ -33,6 +33,22 @@ export function consoParJour(
   });
 }
 
+/** Index extrêmes d'un intervalle de temps. */
+export interface LigneIntervalle { t: number; c0: number; c1: number; p0: number; p1: number }
+
+/**
+ * Énergie (Wh) consommée dans chaque intervalle de `pas` ms : du premier index de
+ * l'intervalle au premier index de l'intervalle suivant s'il est mesuré, sinon
+ * jusqu'à son dernier index.
+ */
+export function energieParIntervalle(lignes: LigneIntervalle[], pas: number): { t: number; hp: number; hc: number }[] {
+  return lignes.map((l, i) => {
+    const suivant = lignes[i + 1];
+    const lie = suivant !== undefined && suivant.t === l.t + pas;
+    return { t: l.t, hc: (lie ? suivant.c0 : l.c1) - l.c0, hp: (lie ? suivant.p0 : l.p1) - l.p0 };
+  });
+}
+
 export function total(jours: Conso[], prix: Prix): Conso {
   const hp = arrondi(jours.reduce((s, j) => s + j.hp, 0));
   const hc = arrondi(jours.reduce((s, j) => s + j.hc, 0));

@@ -1,4 +1,4 @@
-# Linky La Muse — contexte du projet
+# Linky La Musse — contexte du projet
 
 Ce fichier donne à un agent de code (ou à moi-même plus tard) tout le contexte nécessaire pour reprendre le projet.
 

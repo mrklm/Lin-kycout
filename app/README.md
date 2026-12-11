@@ -1,4 +1,4 @@
-# Application Linky La Muse
+# Application Linky La Musse
 
 Un seul conteneur Docker qui :
 
@@ -10,14 +10,18 @@ Aucune modification du firmware de l'ESP32 n'est nécessaire.
 
 ## Le tableau de bord
 
-- **En direct** : puissance apparente, courant, part de l'abonnement (9 kVA), période HP/HC, état du capteur.
-- **Bilans** : aujourd'hui, hier et mois en cours, en kWh et en euros, avec une projection sur le mois.
-- **Courbe de puissance** sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, avec les minimums et maximums.
-- **Consommation par jour** sur 30 jours et **par mois** sur 12 mois, séparées en HP et HC, avec un tableau des valeurs.
-- **Profil horaire** : puissance moyenne pour chaque heure de la journée, pour repérer un appareil qui tourne en journée.
-- **Talon de nuit** : puissance minimale entre 1 h et 5 h, jour par jour.
-- **Diagnostic** : erreurs de lecture, nombre de mesures, taille de la base.
-- **Apparence** : les 16 thèmes de runKLMrun, en bas de page. Le choix est mémorisé sur chaque appareil.
+La **roue crantée** en haut à droite ouvre les réglages : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés et diagnostic.
+
+Deux affichages au choix :
+
+- **Tableau de bord complet**, qui tient sur une seule page d'ordinateur :
+  - tuiles : puissance en direct (part des 9 kVA), aujourd'hui, hier, mois en cours avec projection, talon de nuit ;
+  - courbe de puissance sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, avec les minimums et maximums ;
+  - consommation HP/HC **par jour** (30 jours), **par mois** (12 mois) ou **par heure** de la journée (moyenne sur 30 jours, pour repérer un appareil qui tourne en journée), au choix dans une liste ; le bouton **Tableau** affiche les valeurs ;
+  - talon de nuit : puissance minimale entre 1 h et 5 h, jour par jour.
+- **Vue circulaire** : une horloge des 24 dernières heures. L'anneau extérieur montre l'énergie consommée à chaque quart d'heure (HP et HC), minuit en haut ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour.
+
+Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
 
 Les coûts sont calculés avec les prix du fichier `.env`, sans l'abonnement. Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
 
@@ -122,6 +126,7 @@ npm run check     # vérification des types TypeScript
 | `GET /api/puissance?plage=1h\|6h\|24h\|7j\|30j` | courbe de puissance (moyenne, min, max) |
 | `GET /api/jours?n=30` | consommation et talon de nuit par jour |
 | `GET /api/mois?n=12` | consommation par mois |
+| `GET /api/energie` | énergie HP/HC par quart d'heure sur 24 h (vue circulaire) |
 | `GET /api/profil?jours=30` | puissance moyenne par heure de la journée |
 | `GET /api/etat` | informations techniques (version, taille de la base…) |
 | `GET /api/sante` | contrôle de bon fonctionnement (utilisé par Docker) |

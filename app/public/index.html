@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#151515">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Linky">
-  <title>Linky La Muse</title>
+  <title>Linky La Musse</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -14,14 +14,35 @@
 </head>
 <body>
   <header class="entete">
-    <h1>Linky La Muse</h1>
+    <h1>Linky La Musse</h1>
     <div class="etats">
       <span id="periode" class="badge">–</span>
       <span id="capteur" class="badge" aria-live="polite">Connexion…</span>
+      <button type="button" class="bouton-reglages" popovertarget="reglages" aria-label="Réglages" title="Réglages">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
   </header>
 
-  <main>
+  <div id="reglages" class="panel reglages" popover aria-labelledby="t-reglages">
+    <h2 id="t-reglages">Réglages</h2>
+    <fieldset>
+      <legend>Affichage</legend>
+      <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
+      <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
+    </fieldset>
+    <label class="choix-theme" for="theme-select">Thème
+      <select id="theme-select"></select>
+    </label>
+    <p class="petit" id="theme-message" role="status"></p>
+    <p class="petit doux" id="note-prix"></p>
+    <details>
+      <summary>Diagnostic</summary>
+      <dl class="diagnostic" id="diagnostic"></dl>
+    </details>
+  </div>
+
+  <main id="principal" class="complet">
     <section class="tuiles" aria-label="Résumé">
       <article class="panel tuile principale" id="tuile-puissance">
         <h2>Puissance apparente</h2>
@@ -30,42 +51,38 @@
         <div class="jauge" id="jauge" role="meter" aria-label="Part de la puissance souscrite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="jauge-rempli"></div>
         </div>
-        <p class="doux" id="niveau"></p>
+        <p class="doux petit" id="niveau"></p>
       </article>
 
       <article class="panel tuile">
         <h2>Aujourd'hui</h2>
-        <p class="valeur"><span id="auj-kwh">–</span></p>
-        <p class="cout" id="auj-cout"></p>
+        <p class="valeur"><span id="auj-kwh">–</span> <span class="cout" id="auj-cout"></span></p>
         <div class="barre-segmentee" aria-hidden="true">
           <span class="serie-hc" id="auj-barre-hc"></span><span class="serie-hp" id="auj-barre-hp"></span>
         </div>
-        <p class="doux" id="auj-detail"></p>
+        <p class="doux petit" id="auj-detail"></p>
       </article>
 
       <article class="panel tuile">
         <h2>Hier</h2>
-        <p class="valeur" id="hier-kwh">–</p>
-        <p class="cout" id="hier-cout"></p>
-        <p class="doux" id="hier-detail"></p>
+        <p class="valeur"><span id="hier-kwh">–</span> <span class="cout" id="hier-cout"></span></p>
+        <p class="doux petit" id="hier-detail"></p>
       </article>
 
       <article class="panel tuile">
         <h2 id="mois-titre">Ce mois-ci</h2>
-        <p class="valeur" id="mois-kwh">–</p>
-        <p class="cout" id="mois-cout"></p>
-        <p class="doux" id="mois-detail"></p>
+        <p class="valeur"><span id="mois-kwh">–</span> <span class="cout" id="mois-cout"></span></p>
+        <p class="doux petit" id="mois-detail"></p>
       </article>
 
-      <article class="panel tuile">
+      <article class="panel tuile" title="Ce qui consomme en permanence : box, NAS, réfrigérateur, veilles…">
         <h2>Talon de nuit</h2>
         <p class="valeur" id="talon-va">–</p>
-        <p class="doux" id="talon-detail"></p>
-        <p class="doux petit">Ce qui consomme en permanence : box, NAS, réfrigérateur, veilles…</p>
+        <p class="doux petit" id="talon-detail"></p>
       </article>
     </section>
 
-    <section class="panel carte" aria-labelledby="t-puissance">
+    <section class="panel carte" id="carte-puissance" aria-labelledby="t-puissance">
       <div class="carte-entete">
         <div>
           <h2 id="t-puissance">Puissance apparente</h2>
@@ -76,85 +93,58 @@
       <div class="zone-graphique" id="g-puissance"></div>
     </section>
 
-    <section class="panel carte" aria-labelledby="t-jours">
+    <section class="panel carte" id="carte-conso" aria-labelledby="t-conso">
       <div class="carte-entete">
         <div>
-          <h2 id="t-jours">Consommation par jour</h2>
-          <p class="doux petit">30 derniers jours, en kWh · colonne pâle : journée incomplète</p>
+          <h2 id="t-conso">Consommation</h2>
+          <p class="doux petit" id="conso-sous-titre"></p>
+        </div>
+        <div class="outils">
+          <select id="choix-conso" aria-label="Période de consommation affichée">
+            <option value="jours">Par jour</option>
+            <option value="mois">Par mois</option>
+            <option value="heures">Par heure</option>
+          </select>
+          <ul class="legende" id="legende-conso">
+            <li><span class="pastille serie-hp"></span>HP</li>
+            <li><span class="pastille serie-hc"></span>HC</li>
+          </ul>
+          <button type="button" class="bascule" data-carte="carte-conso" aria-pressed="false">Tableau</button>
+        </div>
+      </div>
+      <div class="zone-graphique" id="g-conso"></div>
+      <div class="tableau">
+        <table>
+          <thead id="tete-conso"></thead>
+          <tbody id="tab-conso"></tbody>
+        </table>
+        <p class="doux petit" id="note-conso"></p>
+      </div>
+    </section>
+
+    <section class="panel carte" id="carte-talon" aria-labelledby="t-talon">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-talon">Talon de nuit</h2>
+          <p class="doux petit">Minimum entre 1 h et 5 h, VA (box, NAS, frigo, veilles…)</p>
+        </div>
+      </div>
+      <div class="zone-graphique" id="g-talon"></div>
+    </section>
+
+    <section class="panel carte" id="carte-circulaire" aria-labelledby="t-circulaire">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-circulaire">Dernières 24 heures</h2>
+          <p class="doux petit">Anneau extérieur : énergie par quart d'heure, minuit en haut · anneau intérieur : HP / HC du jour</p>
         </div>
         <ul class="legende">
           <li><span class="pastille serie-hp"></span>Heures pleines</li>
           <li><span class="pastille serie-hc"></span>Heures creuses</li>
         </ul>
       </div>
-      <div class="zone-graphique" id="g-jours"></div>
-      <details>
-        <summary>Afficher le tableau</summary>
-        <div class="tableau">
-          <table>
-            <thead><tr><th>Jour</th><th>HP (kWh)</th><th>HC (kWh)</th><th>Total (kWh)</th><th>Coût</th><th>Talon (VA)</th></tr></thead>
-            <tbody id="tab-jours"></tbody>
-          </table>
-          <p class="doux petit">* journée incomplète</p>
-        </div>
-      </details>
-    </section>
-
-    <section class="panel carte" aria-labelledby="t-mois">
-      <div class="carte-entete">
-        <div>
-          <h2 id="t-mois">Consommation par mois</h2>
-          <p class="doux petit">12 derniers mois, en kWh · colonne pâle : mois incomplet</p>
-        </div>
-        <ul class="legende">
-          <li><span class="pastille serie-hp"></span>Heures pleines</li>
-          <li><span class="pastille serie-hc"></span>Heures creuses</li>
-        </ul>
-      </div>
-      <div class="zone-graphique" id="g-mois"></div>
-      <details>
-        <summary>Afficher le tableau</summary>
-        <div class="tableau">
-          <table>
-            <thead><tr><th>Mois</th><th>HP (kWh)</th><th>HC (kWh)</th><th>Total (kWh)</th><th>Coût</th><th>Jours mesurés</th></tr></thead>
-            <tbody id="tab-mois"></tbody>
-          </table>
-          <p class="doux petit">* mois incomplet</p>
-        </div>
-      </details>
-    </section>
-
-    <div class="deux-colonnes">
-      <section class="panel carte" aria-labelledby="t-profil">
-        <h2 id="t-profil">Puissance moyenne par heure</h2>
-        <p class="doux petit" id="profil-sous-titre"></p>
-        <div class="zone-graphique" id="g-profil"></div>
-      </section>
-
-      <section class="panel carte" aria-labelledby="t-talon">
-        <h2 id="t-talon">Talon de nuit</h2>
-        <p class="doux petit">Puissance minimale entre 1 h et 5 h, en VA</p>
-        <div class="zone-graphique" id="g-talon"></div>
-      </section>
-    </div>
-
-    <section class="panel carte">
-      <details>
-        <summary>Diagnostic</summary>
-        <dl class="diagnostic" id="diagnostic"></dl>
-      </details>
+      <div class="zone-graphique" id="g-circulaire"></div>
     </section>
   </main>
-
-  <footer class="pied">
-    <p class="petit" id="note-prix"></p>
-    <section class="panel apparence" aria-labelledby="t-apparence">
-      <h2 id="t-apparence">Apparence</h2>
-      <label for="theme-select">Thème
-        <select id="theme-select"></select>
-      </label>
-      <p class="petit" id="theme-message" role="status"></p>
-    </section>
-  </footer>
 </body>
 </html>

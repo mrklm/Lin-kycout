@@ -3,7 +3,7 @@
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-function el<K extends keyof SVGElementTagNameMap>(
+export function el<K extends keyof SVGElementTagNameMap>(
   tag: K, attrs: Record<string, string | number>, parent?: Element,
 ): SVGElementTagNameMap[K] {
   const e = document.createElementNS(SVG, tag);
@@ -25,7 +25,7 @@ function graduations(max: number): number[] {
 
 let infobulle: HTMLDivElement | null = null;
 
-function afficherInfo(lignes: string[], x: number, y: number): void {
+export function afficherInfo(lignes: string[], x: number, y: number): void {
   if (!infobulle) {
     infobulle = document.createElement('div');
     infobulle.className = 'infobulle';
@@ -45,7 +45,7 @@ function afficherInfo(lignes: string[], x: number, y: number): void {
   infobulle.style.top = `${Math.max(4, y - r.height - 10)}px`;
 }
 
-function masquerInfo(): void {
+export function masquerInfo(): void {
   if (infobulle) infobulle.hidden = true;
 }
 
@@ -70,14 +70,14 @@ export interface OptionsCourbe {
   infos: (p: PointCourbe) => string[];
   formatAxeV: (v: number) => string;
   vide: string;
-  hauteur?: number;
   marqueurs?: boolean;         // pastilles sur chaque point (séries courtes)
 }
 
 export function dessinerCourbe(conteneur: HTMLElement, o: OptionsCourbe): void {
   if (!o.points.length) return messageVide(conteneur, o.vide);
-  const W = Math.max(280, conteneur.clientWidth), Hh = o.hauteur ?? 240;
-  const mg = 48, md = 12, mh = 14, mb = 26;
+  const W = conteneur.clientWidth, Hh = conteneur.clientHeight;
+  if (W < 60 || Hh < 60) return;   // cadre masqué : rien à dessiner
+  const mg = 40, md = 8, mh = 10, mb = 20;
   const larg = W - mg - md, haut = Hh - mh - mb;
 
   const hautes = o.points.map(p => p.max ?? p.v);
@@ -97,11 +97,11 @@ export function dessinerCourbe(conteneur: HTMLElement, o: OptionsCourbe): void {
     const tx = el('text', { x: mg - 6, y: y(t) + 4, class: 'graduation', 'text-anchor': 'end' }, svg);
     tx.textContent = o.formatAxeV(t);
   }
-  const nbT = W < 420 ? 3 : 5;
+  const nbT = W < 300 ? 2 : W < 480 ? 3 : 5;
   for (let i = 0; i < nbT; i++) {
     const t = o.de + ((o.a - o.de) * i) / (nbT - 1);
     const tx = el('text', {
-      x: x(t), y: Hh - 6, class: 'graduation',
+      x: x(t), y: Hh - 5, class: 'graduation',
       'text-anchor': i === 0 ? 'start' : i === nbT - 1 ? 'end' : 'middle',
     }, svg);
     tx.textContent = o.formatAxeT(t);
@@ -180,13 +180,13 @@ export interface OptionsColonnes {
   classes: string[];     // classe CSS de chaque série (couleur du thème)
   formatAxeV: (v: number) => string;
   vide: string;
-  hauteur?: number;
 }
 
 export function dessinerColonnes(conteneur: HTMLElement, o: OptionsColonnes): void {
   if (!o.colonnes.length) return messageVide(conteneur, o.vide);
-  const W = Math.max(280, conteneur.clientWidth), Hh = o.hauteur ?? 220;
-  const mg = 44, md = 8, mh = 10, mb = 24;
+  const W = conteneur.clientWidth, Hh = conteneur.clientHeight;
+  if (W < 60 || Hh < 60) return;
+  const mg = 36, md = 4, mh = 8, mb = 20;
   const larg = W - mg - md, haut = Hh - mh - mb;
   const n = o.colonnes.length, bande = larg / n;
   const ep = Math.max(2, Math.min(24, bande * 0.7));
@@ -202,7 +202,7 @@ export function dessinerColonnes(conteneur: HTMLElement, o: OptionsColonnes): vo
     tx.textContent = o.formatAxeV(t);
   }
 
-  const chaque = Math.max(1, Math.ceil(46 / bande));
+  const chaque = Math.max(1, Math.ceil(40 / bande));
   const groupes: SVGGElement[] = [];
   o.colonnes.forEach((c, i) => {
     const cx = mg + bande * (i + 0.5), x0 = cx - ep / 2;
@@ -224,7 +224,7 @@ export function dessinerColonnes(conteneur: HTMLElement, o: OptionsColonnes): vo
       }, g);
     });
     if (i % chaque === (n - 1) % chaque) {
-      const tx = el('text', { x: cx, y: Hh - 6, class: 'graduation', 'text-anchor': 'middle' }, svg);
+      const tx = el('text', { x: cx, y: Hh - 5, class: 'graduation', 'text-anchor': 'middle' }, svg);
       tx.textContent = c.libelle;
     }
     const cible = el('rect', { x: mg + bande * i, y: mh, width: bande, height: haut, class: 'zone-survol' }, svg);

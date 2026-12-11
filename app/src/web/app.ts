@@ -1,6 +1,7 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
-import type { Direct, Etat, Jour, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import type { Direct, Energie, Etat, Jour, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import { dessinerCirculaire } from './circulaire.js';
 import { dessinerColonnes, dessinerCourbe, type PointCourbe } from './graphiques.js';
 import { themeStore } from './theme-store.js';
 import { GROUPS, THEMES } from './themes.js';
@@ -54,6 +55,13 @@ let serie: SeriePuissance | null = null;
 let jours: Jour[] = [];
 let mois: Mois[] = [];
 let profil: Profil | null = null;
+let energie: Energie | null = null;
+
+type Affichage = 'complet' | 'circulaire';
+const lireAffichage = (): Affichage => {
+  try { return localStorage.getItem('linky.affichage') === 'circulaire' ? 'circulaire' : 'complet'; } catch { return 'complet'; }
+};
+let affichage: Affichage = lireAffichage();
 
 // ---------- En direct ----------
 
@@ -125,6 +133,7 @@ function majDirect(d: Direct): void {
     ? `Projection sur le mois : ≈ ${euros.format(d.mois.projection)}`
     : 'Projection après 3 jours complets');
 
+  dessinerVueCirculaire();
   texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC, abonnement non compris.`);
 }
 
@@ -133,6 +142,34 @@ function pastille(classe: string): HTMLSpanElement {
   s.className = `pastille ${classe}`;
   s.setAttribute('aria-hidden', 'true');
   return s;
+}
+
+// ---------- Vue circulaire ----------
+
+const fHeureCourte = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+function dessinerVueCirculaire(): void {
+  if (affichage !== 'circulaire' || !energie || !direct) return;
+  const m = direct.mesure;
+  const frais = m !== null && direct.maintenant - m.ts < 60_000;
+  dessinerCirculaire($('g-circulaire'), {
+    energie,
+    papp: frais && m ? m.papp : null,
+    jour: direct.aujourdhui,
+    formats: {
+      heure: t => fHeureCourte.format(t),
+      wh: x => (x >= 1000 ? `${nb1.format(x / 1000)} kWh` : `${nb0.format(x)} Wh`),
+      kwh,
+      euros: x => euros.format(x),
+      nombre: x => nb0.format(x),
+    },
+  });
+}
+
+async function majEnergie(): Promise<void> {
+  if (affichage !== 'circulaire') return;
+  energie = await lire<Energie>('/api/energie');
+  dessinerVueCirculaire();
 }
 
 // ---------- Courbe de puissance ----------
@@ -163,7 +200,6 @@ function dessinerPuissance(): void {
       ? [fJourHeure.format(p.t), va(p.v)]
       : [fJourHeure.format(p.t), `Moyenne : ${va(p.v)}`, `Min – max : ${nb0.format(p.min ?? p.v)} – ${va(p.max ?? p.v)}`],
     vide: 'Aucune mesure sur cette période. La collecte démarre dès que le capteur répond.',
-    hauteur: window.innerWidth < 600 ? 220 : 280,
   });
   texte('puissance-sous-titre', SOUS_TITRES[s.plage]);
 }
@@ -202,69 +238,105 @@ function ligneTableau(cellules: string[]): HTMLTableRowElement {
   return tr;
 }
 
-function dessinerJours(): void {
-  dessinerColonnes($('g-jours'), {
-    colonnes: jours.map(j => ({
-      libelle: fJJMM.format(dateJour(j.jour)),
-      valeurs: [j.hc, j.hp],
-      partiel: j.partiel,
-      infos: [
-        majuscule(fJourLong.format(dateJour(j.jour))) + (j.partiel ? ' (incomplet)' : ''),
-        `Heures pleines : ${kwh(j.hp)}`,
-        `Heures creuses : ${kwh(j.hc)}`,
-        `Total : ${kwh(j.hp + j.hc)} · ${euros.format(j.cout)}`,
-      ],
-    })),
-    classes: ['serie-hc', 'serie-hp'],
-    formatAxeV: v => nb0.format(v),
-    vide: 'Aucune journée enregistrée pour le moment.',
-  });
-  $('tab-jours').replaceChildren(...jours.slice().reverse().map(j => ligneTableau([
-    fJJMM.format(dateJour(j.jour)) + (j.partiel ? ' *' : ''),
-    nb2.format(j.hp), nb2.format(j.hc), nb2.format(j.hp + j.hc), euros.format(j.cout),
-    j.talon === null ? '–' : nb0.format(j.talon),
-  ])));
+type VueConso = 'jours' | 'mois' | 'heures';
+let vueConso: VueConso = (() => {
+  try {
+    const v = localStorage.getItem('linky.conso');
+    return v === 'mois' || v === 'heures' ? v : 'jours';
+  } catch { return 'jours'; }
+})();
+
+function enTete(colonnes: string[]): HTMLTableRowElement {
+  const tr = document.createElement('tr');
+  for (const c of colonnes) {
+    const th = document.createElement('th');
+    th.textContent = c;
+    tr.appendChild(th);
+  }
+  return tr;
 }
 
-function dessinerMois(): void {
-  dessinerColonnes($('g-mois'), {
-    colonnes: mois.map(m => ({
-      libelle: fMoisCourt.format(dateMois(m.mois)),
-      valeurs: [m.hc, m.hp],
-      partiel: m.partiel,
-      infos: [
-        majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ` (${m.jours} j mesurés)` : ''),
-        `Heures pleines : ${kwh(m.hp)}`,
-        `Heures creuses : ${kwh(m.hc)}`,
-        `Total : ${kwh(m.hp + m.hc)} · ${euros.format(m.cout)}`,
-      ],
-    })),
-    classes: ['serie-hc', 'serie-hp'],
-    formatAxeV: v => nb0.format(v),
-    vide: 'Aucun mois enregistré pour le moment.',
-  });
-  $('tab-mois').replaceChildren(...mois.slice().reverse().map(m => ligneTableau([
-    majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ' *' : ''),
-    nb1.format(m.hp), nb1.format(m.hc), nb1.format(m.hp + m.hc), euros.format(m.cout), String(m.jours),
-  ])));
+/** Carte « Consommation » : par jour, par mois ou par heure selon la liste déroulante. */
+function dessinerConso(): void {
+  const zone = $('g-conso');
+  $('legende-conso').hidden = vueConso === 'heures';
+
+  if (vueConso === 'jours') {
+    texte('conso-sous-titre', '30 derniers jours, en kWh · pâle : incomplet');
+    dessinerColonnes(zone, {
+      colonnes: jours.map(j => ({
+        libelle: fJJMM.format(dateJour(j.jour)),
+        valeurs: [j.hc, j.hp],
+        partiel: j.partiel,
+        infos: [
+          majuscule(fJourLong.format(dateJour(j.jour))) + (j.partiel ? ' (incomplet)' : ''),
+          `Heures pleines : ${kwh(j.hp)}`,
+          `Heures creuses : ${kwh(j.hc)}`,
+          `Total : ${kwh(j.hp + j.hc)} · ${euros.format(j.cout)}`,
+        ],
+      })),
+      classes: ['serie-hc', 'serie-hp'],
+      formatAxeV: v => nb0.format(v),
+      vide: 'Aucune journée enregistrée pour le moment.',
+    });
+    $('tete-conso').replaceChildren(enTete(['Jour', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', 'Coût', 'Talon (VA)']));
+    $('tab-conso').replaceChildren(...jours.slice().reverse().map(j => ligneTableau([
+      fJJMM.format(dateJour(j.jour)) + (j.partiel ? ' *' : ''),
+      nb2.format(j.hp), nb2.format(j.hc), nb2.format(j.hp + j.hc), euros.format(j.cout),
+      j.talon === null ? '–' : nb0.format(j.talon),
+    ])));
+    texte('note-conso', '* journée incomplète');
+  } else if (vueConso === 'mois') {
+    texte('conso-sous-titre', '12 derniers mois, en kWh · pâle : incomplet');
+    dessinerColonnes(zone, {
+      colonnes: mois.map(m => ({
+        libelle: fMoisCourt.format(dateMois(m.mois)),
+        valeurs: [m.hc, m.hp],
+        partiel: m.partiel,
+        infos: [
+          majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ` (${m.jours} j mesurés)` : ''),
+          `Heures pleines : ${kwh(m.hp)}`,
+          `Heures creuses : ${kwh(m.hc)}`,
+          `Total : ${kwh(m.hp + m.hc)} · ${euros.format(m.cout)}`,
+        ],
+      })),
+      classes: ['serie-hc', 'serie-hp'],
+      formatAxeV: v => nb0.format(v),
+      vide: 'Aucun mois enregistré pour le moment.',
+    });
+    $('tete-conso').replaceChildren(enTete(['Mois', 'HP (kWh)', 'HC (kWh)', 'Total (kWh)', 'Coût', 'Jours']));
+    $('tab-conso').replaceChildren(...mois.slice().reverse().map(m => ligneTableau([
+      majuscule(fMoisLong.format(dateMois(m.mois))) + (m.partiel ? ' *' : ''),
+      nb1.format(m.hp), nb1.format(m.hc), nb1.format(m.hp + m.hc), euros.format(m.cout), String(m.jours),
+    ])));
+    texte('note-conso', '* mois incomplet');
+  } else {
+    const heures = profil?.heures ?? [];
+    texte('conso-sous-titre', `Puissance moyenne par heure de la journée, ${profil?.jours ?? 30} derniers jours, en VA`);
+    dessinerColonnes(zone, {
+      colonnes: heures.every(h => h === null) ? [] : heures.map((v, h) => ({
+        libelle: `${h} h`,
+        valeurs: [v ?? 0],
+        infos: [`De ${h} h à ${h + 1} h`, v === null ? 'Pas de mesure' : `Puissance moyenne : ${va(v)}`],
+      })),
+      classes: ['serie-ligne'],
+      formatAxeV: axeVA,
+      vide: 'Pas encore assez de mesures.',
+    });
+    $('tete-conso').replaceChildren(enTete(['Heure', 'Puissance moyenne (VA)']));
+    $('tab-conso').replaceChildren(...heures.map((v, h) => ligneTableau([`${h} h – ${h + 1} h`, v === null ? '–' : nb0.format(v)])));
+    texte('note-conso', '');
+  }
 }
 
-function dessinerProfil(): void {
-  if (!profil) return;
-  const heures = profil.heures;
-  const vide = heures.every(h => h === null);
-  dessinerColonnes($('g-profil'), {
-    colonnes: vide ? [] : heures.map((v, h) => ({
-      libelle: `${h} h`,
-      valeurs: [v ?? 0],
-      infos: [`De ${h} h à ${h + 1} h`, v === null ? 'Pas de mesure' : `Puissance moyenne : ${va(v)}`],
-    })),
-    classes: ['serie-ligne'],
-    formatAxeV: axeVA,
-    vide: 'Pas encore assez de mesures.',
-    hauteur: 200,
+function construireChoixConso(): void {
+  const select = $('choix-conso') as HTMLSelectElement;
+  select.value = vueConso;
+  select.addEventListener('change', () => {
+    vueConso = select.value === 'mois' || select.value === 'heures' ? select.value : 'jours';
+    try { localStorage.setItem('linky.conso', vueConso); } catch { /* stockage indisponible */ }
+    dessinerConso();
   });
-  texte('profil-sous-titre', `Moyenne des ${profil.jours} derniers jours, en VA`);
 }
 
 function dessinerTalon(): void {
@@ -280,7 +352,6 @@ function dessinerTalon(): void {
     formatAxeV: axeVA,
     infos: p => [majuscule(fJourLong.format(p.t)), `Talon : ${va(p.v)}`],
     vide: 'Le talon se mesure entre 1 h et 5 h du matin.',
-    hauteur: 200,
     marqueurs: points.length <= 40,
   });
 
@@ -301,9 +372,7 @@ async function majHistorique(): Promise<void> {
     lire<Mois[]>('/api/mois?n=12'),
     lire<Profil>('/api/profil?jours=30'),
   ]);
-  dessinerJours();
-  dessinerMois();
-  dessinerProfil();
+  dessinerConso();
   dessinerTalon();
 }
 
@@ -360,6 +429,49 @@ function construireSelecteurTheme(): void {
   synchroniser();
 }
 
+// ---------- Affichage et tableaux ----------
+
+function dessinerTout(): void {
+  if (affichage === 'circulaire') {
+    dessinerVueCirculaire();
+    return;
+  }
+  dessinerPuissance();
+  dessinerConso();
+  dessinerTalon();
+}
+
+function appliquerAffichage(): void {
+  const main = $('principal');
+  main.classList.toggle('complet', affichage === 'complet');
+  main.classList.toggle('circulaire', affichage === 'circulaire');
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="affichage"]')) r.checked = r.value === affichage;
+  if (affichage === 'circulaire') void majEnergie().catch(signalerErreur);
+  else void majPuissance().catch(signalerErreur);
+  dessinerTout();
+}
+
+function construireReglages(): void {
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="affichage"]')) {
+    r.addEventListener('change', () => {
+      if (!r.checked) return;
+      affichage = r.value === 'circulaire' ? 'circulaire' : 'complet';
+      try { localStorage.setItem('linky.affichage', affichage); } catch { /* stockage indisponible */ }
+      appliquerAffichage();
+    });
+  }
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.bascule')) {
+    b.addEventListener('click', () => {
+      const carte = $(b.dataset.carte ?? '');
+      const tableau = !carte.classList.contains('vue-tableau');
+      carte.classList.toggle('vue-tableau', tableau);
+      b.setAttribute('aria-pressed', String(tableau));
+      b.textContent = tableau ? 'Graphique' : 'Tableau';
+      if (!tableau) dessinerTout();
+    });
+  }
+}
+
 // ---------- Boucles de mise à jour ----------
 
 function signalerErreur(e: unknown): void {
@@ -380,26 +492,25 @@ function boucle(fonction: () => Promise<void>, ms: () => number): void {
 themeStore.initialize();
 construireSelecteurTheme();
 construireOnglets();
+construireReglages();
+construireChoixConso();
+appliquerAffichage();
 
 boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
-boucle(majPuissance, () => (plage === '1h' ? 10_000 : 60_000));
+boucle(async () => { if (affichage === 'complet') await majPuissance(); }, () => (plage === '1h' ? 10_000 : 60_000));
+boucle(majEnergie, () => 60_000);
 boucle(majHistorique, () => 5 * 60_000);
 boucle(majDiagnostic, () => 30_000);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   void lire<Direct>('/api/direct').then(majDirect).catch(signalerErreur);
-  void majPuissance().catch(signalerErreur);
+  if (affichage === 'complet') void majPuissance().catch(signalerErreur);
+  else void majEnergie().catch(signalerErreur);
 });
 
 let attenteRedim = 0;
 new ResizeObserver(() => {
   clearTimeout(attenteRedim);
-  attenteRedim = window.setTimeout(() => {
-    dessinerPuissance();
-    dessinerJours();
-    dessinerMois();
-    dessinerProfil();
-    dessinerTalon();
-  }, 150);
+  attenteRedim = window.setTimeout(dessinerTout, 150);
 }).observe(document.querySelector('main')!);

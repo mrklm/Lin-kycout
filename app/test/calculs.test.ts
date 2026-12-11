@@ -52,3 +52,18 @@ test('dates locales en Europe/Paris, changement d’heure compris', () => {
   assert.equal(ajouterJours('2026-03-01', -1), '2026-02-28');
   assert.equal(joursDansMois('2028-02'), 29);
 });
+
+test('énergie par quart d’heure : jusqu’au premier index de l’intervalle suivant', async () => {
+  const { energieParIntervalle } = await import('../src/server/calculs.ts');
+  const q = 900_000;
+  const e = energieParIntervalle([
+    { t: 0, c0: 100, c1: 140, p0: 50, p1: 50 },
+    { t: q, c0: 150, c1: 160, p0: 50, p1: 80 },
+    { t: 3 * q, c0: 300, c1: 310, p0: 90, p1: 90 },   // intervalle 2q manquant
+  ], q);
+  assert.deepEqual(e, [
+    { t: 0, hc: 50, hp: 0 },
+    { t: q, hc: 10, hp: 30 },
+    { t: 3 * q, hc: 10, hp: 0 },
+  ]);
+});

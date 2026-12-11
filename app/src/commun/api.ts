@@ -56,6 +56,14 @@ export interface SeriePuissance {
   points: PointPuissance[];
 }
 
+/** Énergie consommée par intervalle (Wh), pour la vue circulaire. */
+export interface Energie {
+  pas: number;  // ms
+  de: number;
+  a: number;
+  points: { t: number; hp: number; hc: number }[];
+}
+
 export interface Jour extends Conso {
   jour: string;          // AAAA-MM-JJ
   partiel: boolean;      // journée incomplètement mesurée

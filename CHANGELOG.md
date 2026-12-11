@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0] - 2026-12-11
+
+### Ajouté
+- Vue circulaire : horloge des 24 dernières heures (énergie par quart d'heure en HP/HC, répartition du jour, puissance en direct).
+- Bouton roue crantée : choix de l'affichage, thème, informations sur les prix et diagnostic.
+- Carte « Consommation » unique, avec une liste déroulante : par jour, par mois ou par heure.
+- Bouton « Tableau » pour afficher les valeurs à la place du graphique.
+
+### Modifié
+- Nom corrigé : Linky La Musse.
+- Le tableau de bord complet tient sur une seule page d'ordinateur ; les graphiques s'adaptent à la taille de l'écran.
+- Port par défaut sur le NAS : 8095 (8080 est utilisé par ntfy).
+
+### Corrigé
+- Regroupement des mesures par intervalle : les courbes sur 6 h à 30 jours affichaient des points par minute au lieu de 5 min, 30 min ou 2 h.
+- Talon de nuit absent quand l'ESP32 est interrogé moins souvent que toutes les 20 s.
+
 ## [0.1.0] - 2026-12-11
 
 ### Ajouté

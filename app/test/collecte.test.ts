@@ -97,3 +97,19 @@ test('un index qui recule est ignoré', async () => {
   assert.equal(base.compter().nbMesures, 1);
   base.fermer();
 });
+
+test('regroupement par intervalles de plusieurs minutes', () => {
+  const base = new Base(':memory:', 'Europe/Paris');
+  const t0 = Date.UTC(2026, 11, 11, 10, 0);
+  for (let i = 0; i < 30; i++) {
+    base.ajouter({ ts: t0 + i * 60_000, papp: 100 + i, iinst: 1, hchc: 1000 + i, hchp: 5000, ptec: 'HC..' });
+  }
+  const q = 15 * 60_000;
+  const points = base.serieAgregee(t0, q);
+  assert.deepEqual(points.map(p => p.t), [t0, t0 + q]);
+  assert.deepEqual([points[0].min, points[0].max], [100, 114]);
+  const lignes = base.lignesIntervalles(t0, q);
+  assert.equal(lignes.length, 2);
+  assert.deepEqual([lignes[0].c0, lignes[0].c1, lignes[1].c0], [1000, 1014, 1015]);
+  base.fermer();
+});

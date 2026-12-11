@@ -3,9 +3,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Direct, Etat, Jour, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Direct, Energie, Etat, Jour, Plage, Profil, SeriePuissance } from '../commun/api.ts';
 import type { Base } from './base.ts';
-import { consoParJour, parMois, total } from './calculs.ts';
+import { consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
 import type { Collecteur } from './collecteur.ts';
 import type { Config } from './config.ts';
 import { ajouterJours, joursDansMois, partiesLocales } from './temps.ts';
@@ -130,6 +130,16 @@ async function api(ctx: Contexte, url: URL, res: ServerResponse): Promise<void> 
       const plage = url.searchParams.get('plage') ?? '24h';
       if (!(plage in PLAGES)) return envoyerJson(res, 400, { erreur: 'Plage inconnue' });
       return envoyerJson(res, 200, puissance(ctx, plage as Plage));
+    }
+    case '/api/energie': {
+      const pas = 15 * 60_000, a = Date.now();
+      const de = a - 24 * H;
+      const debut = de - (de % pas);
+      const energie: Energie = {
+        pas, de: debut, a,
+        points: energieParIntervalle(ctx.base.lignesIntervalles(debut, pas), pas),
+      };
+      return envoyerJson(res, 200, energie);
     }
     case '/api/jours': {
       const n = entierBorne(url.searchParams.get('n'), 30, 1, 3660);

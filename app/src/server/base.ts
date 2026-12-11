@@ -6,6 +6,7 @@
 
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { Mesure, PointPuissance } from '../commun/api.ts';
+import type { LigneIntervalle } from './calculs.ts';
 import { partiesLocales } from './temps.ts';
 
 /** Index extrêmes d'une journée, pour calculer sa consommation. */
@@ -99,9 +100,17 @@ export class Base {
   /** Puissance regroupée par intervalles de `pas` ms depuis `de`. */
   serieAgregee(de: number, pas: number): PointPuissance[] {
     const lignes = this.db.prepare(`
-      SELECT (ts / ?) * ? AS t, CAST(SUM(somme) AS REAL) / SUM(n) AS moy, MIN(pmin) AS min, MAX(pmax) AS max
+      SELECT (ts / CAST(? AS INTEGER)) * CAST(? AS INTEGER) AS t, CAST(SUM(somme) AS REAL) / SUM(n) AS moy, MIN(pmin) AS min, MAX(pmax) AS max
       FROM minutes WHERE ts >= ? GROUP BY t ORDER BY t`).all(pas, pas, de);
     return lignes.map(l => ({ t: Number(l.t), moy: Math.round(Number(l.moy)), min: Number(l.min), max: Number(l.max) }));
+  }
+
+  /** Index extrêmes par intervalles de `pas` ms depuis `de`. */
+  lignesIntervalles(de: number, pas: number): LigneIntervalle[] {
+    const lignes = this.db.prepare(`
+      SELECT (ts / CAST(? AS INTEGER)) * CAST(? AS INTEGER) AS t, MIN(hchc_min) AS c0, MAX(hchc_max) AS c1, MIN(hchp_min) AS p0, MAX(hchp_max) AS p1
+      FROM minutes WHERE ts >= ? GROUP BY t ORDER BY t`).all(pas, pas, de);
+    return lignes as unknown as LigneIntervalle[];
   }
 
   /** Index de début et de fin de chaque jour entre `de` et `a` inclus (AAAA-MM-JJ). */
