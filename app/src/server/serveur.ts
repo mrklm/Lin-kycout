@@ -3,7 +3,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Direct, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Apprentissage, Direct, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import { evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
 import { consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
@@ -136,7 +137,107 @@ async function etat(ctx: Contexte): Promise<Etat> {
   };
 }
 
-async function api(ctx: Contexte, url: URL, res: ServerResponse): Promise<void> {
+/** Corps JSON d'une requête (10 ko au plus). */
+async function lireCorps(req: IncomingMessage): Promise<unknown> {
+  // Exiger du JSON : un autre site ne peut pas envoyer ce type sans l'accord du serveur (CORS)
+  if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) throw new ErreurRequete(415, 'JSON attendu');
+  let taille = 0;
+  const morceaux: Buffer[] = [];
+  for await (const m of req) {
+    taille += (m as Buffer).length;
+    if (taille > 10_000) throw new ErreurRequete(413, 'Requête trop volumineuse');
+    morceaux.push(m as Buffer);
+  }
+  try { return JSON.parse(Buffer.concat(morceaux).toString('utf8')); } catch { throw new ErreurRequete(400, 'JSON invalide'); }
+}
+
+class ErreurRequete extends Error {
+  readonly code: number;
+  constructor(code: number, message: string) { super(message); this.code = code; }
+}
+
+/** Routes des appareils (lecture et écriture). Renvoie false si l'adresse ne les concerne pas. */
+async function apiAppareils(ctx: Contexte, req: IncomingMessage, url: URL, res: ServerResponse): Promise<boolean> {
+  const { base } = ctx;
+  const m = /^\/api\/(appareils|signatures)(?:\/(\d+))?(\/signatures)?$/.exec(url.pathname);
+  if (url.pathname === '/api/apprentissage' && req.method === 'GET') {
+    const maintenant = Date.now();
+    const de = Number(url.searchParams.get('de'));
+    const debut = Number.isInteger(de) && de > maintenant - 6 * H && de <= maintenant ? de : maintenant;
+    const points = base.mesuresEntre(debut - 2 * 60_000, maintenant + 1);
+    const suivi: Apprentissage = {
+      de: debut, maintenant,
+      papp: ctx.collecteur.derniere?.papp ?? null,
+      evenements: evenementsApprentissage(points, debut, maintenant),
+    };
+    envoyerJson(res, 200, suivi);
+    return true;
+  }
+  if (!m) return false;
+  const [, ressource, idTexte, sousSignatures] = m;
+  const id = idTexte === undefined ? null : Number(idTexte);
+  const methode = req.method;
+
+  if (ressource === 'signatures') {
+    if (id === null || sousSignatures || methode !== 'DELETE') throw new ErreurRequete(405, 'Méthode non permise');
+    if (!base.supprimerSignature(id)) throw new ErreurRequete(404, 'Signature introuvable');
+    envoyerJson(res, 200, { ok: true });
+    return true;
+  }
+  if (id === null) {
+    if (methode === 'GET') { envoyerJson(res, 200, base.appareils()); return true; }
+    if (methode !== 'POST') throw new ErreurRequete(405, 'Méthode non permise');
+    const fiche = lireFiche(await lireCorps(req));
+    if (typeof fiche === 'string') throw new ErreurRequete(400, fiche);
+    const nouveau = base.creerAppareil(fiche);
+    if (nouveau === null) throw new ErreurRequete(409, 'Un appareil porte déjà ce nom');
+    envoyerJson(res, 201, base.appareil(nouveau));
+    return true;
+  }
+  if (sousSignatures) {
+    if (methode !== 'POST') throw new ErreurRequete(405, 'Méthode non permise');
+    if (!base.appareil(id)) throw new ErreurRequete(404, 'Appareil introuvable');
+    const signature = lireSignature(await lireCorps(req));
+    if (typeof signature === 'string') throw new ErreurRequete(400, signature);
+    base.ajouterSignature(id, signature);
+    envoyerJson(res, 201, base.appareil(id));
+    return true;
+  }
+  if (methode === 'GET') {
+    const a = base.appareil(id);
+    if (!a) throw new ErreurRequete(404, 'Appareil introuvable');
+    envoyerJson(res, 200, a);
+    return true;
+  }
+  if (methode === 'PUT') {
+    const fiche = lireFiche(await lireCorps(req));
+    if (typeof fiche === 'string') throw new ErreurRequete(400, fiche);
+    const r = base.modifierAppareil(id, fiche);
+    if (r === null) throw new ErreurRequete(409, 'Un appareil porte déjà ce nom');
+    if (!r) throw new ErreurRequete(404, 'Appareil introuvable');
+    envoyerJson(res, 200, base.appareil(id));
+    return true;
+  }
+  if (methode === 'DELETE') {
+    if (!base.supprimerAppareil(id)) throw new ErreurRequete(404, 'Appareil introuvable');
+    envoyerJson(res, 200, { ok: true });
+    return true;
+  }
+  throw new ErreurRequete(405, 'Méthode non permise');
+}
+
+async function api(ctx: Contexte, req: IncomingMessage, url: URL, res: ServerResponse): Promise<void> {
+  try {
+    if (await apiAppareils(ctx, req, url, res)) return;
+  } catch (e) {
+    if (e instanceof ErreurRequete) return envoyerJson(res, e.code, { erreur: e.message });
+    throw e;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return envoyerJson(res, 405, { erreur: 'Méthode non permise' });
+  return apiLecture(ctx, url, res);
+}
+
+async function apiLecture(ctx: Contexte, url: URL, res: ServerResponse): Promise<void> {
   const aujourdhui = partiesLocales(Date.now(), ctx.config.fuseau).jour;
   switch (url.pathname) {
     case '/api/sante':
@@ -210,11 +311,12 @@ async function fichier(url: URL, res: ServerResponse): Promise<void> {
 export function creerServeur(ctx: Contexte): Server {
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    const estApi = url.pathname.startsWith('/api/');
+    if (!estApi && req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
       return;
     }
-    const traitement = url.pathname.startsWith('/api/') ? api(ctx, url, res) : fichier(url, res);
+    const traitement = estApi ? api(ctx, req, url, res) : fichier(url, res);
     traitement.catch(e => {
       console.error(`Erreur sur ${url.pathname} :`, e);
       if (!res.headersSent) envoyerJson(res, 500, { erreur: 'Erreur interne du serveur' });

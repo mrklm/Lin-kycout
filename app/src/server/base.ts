@@ -5,7 +5,7 @@
 //   et utilisé pour les graphiques longs et les bilans journaliers
 
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { Mesure, PointPuissance } from '../commun/api.ts';
+import type { Appareil, Categorie, FicheAppareil, Mesure, NouvelleSignature, PointPuissance, Signature } from '../commun/api.ts';
 import type { LigneIntervalle } from './calculs.ts';
 import { partiesLocales } from './temps.ts';
 
@@ -40,7 +40,33 @@ CREATE TABLE IF NOT EXISTS minutes (
   hchp_max INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS minutes_jour ON minutes (jour, heure);
+CREATE TABLE IF NOT EXISTS appareils (
+  id        INTEGER PRIMARY KEY,
+  nom       TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+  categorie TEXT    NOT NULL,
+  plaque    INTEGER,
+  cree      INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS signatures (
+  id        INTEGER PRIMARY KEY,
+  appareil  INTEGER NOT NULL REFERENCES appareils (id) ON DELETE CASCADE,
+  debut     INTEGER NOT NULL,
+  fin       INTEGER NOT NULL,
+  puissance INTEGER NOT NULL,
+  duree     INTEGER NOT NULL,
+  cycles    INTEGER NOT NULL,
+  energie   INTEGER NOT NULL,
+  source    TEXT    NOT NULL,
+  cree      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS signatures_appareil ON signatures (appareil);
 `;
+
+const mediane = (v: number[]): number | null => {
+  if (!v.length) return null;
+  const t = [...v].sort((a, b) => a - b), m = t.length >> 1;
+  return Math.round(t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2);
+};
 
 export class Base {
   readonly db: DatabaseSync;
@@ -51,7 +77,7 @@ export class Base {
   constructor(chemin: string, fuseau: string) {
     this.fuseau = fuseau;
     this.db = new DatabaseSync(chemin);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
     this.insererMesure = this.db.prepare(
       'INSERT OR IGNORE INTO mesures (ts, papp, iinst, hchc, hchp, ptec) VALUES (?, ?, ?, ?, ?, ?)');
@@ -156,6 +182,73 @@ export class Base {
   /** Supprime les mesures brutes antérieures à `avant` (les minutes sont conservées). */
   purger(avant: number): number {
     return Number(this.db.prepare('DELETE FROM mesures WHERE ts < ?').run(avant).changes);
+  }
+
+  // ---------- Appareils ----------
+
+  appareils(): Appareil[] {
+    const signatures = new Map<number, Signature[]>();
+    for (const l of this.db.prepare('SELECT * FROM signatures ORDER BY debut DESC').all()) {
+      const s = l as unknown as Signature;
+      const liste = signatures.get(s.appareil) ?? [];
+      liste.push(s);
+      signatures.set(s.appareil, liste);
+    }
+    return this.db.prepare('SELECT * FROM appareils ORDER BY nom').all().map(l => {
+      const id = Number(l.id);
+      const sig = signatures.get(id) ?? [];
+      return {
+        id, nom: String(l.nom), categorie: String(l.categorie) as Categorie,
+        plaque: l.plaque === null ? null : Number(l.plaque), cree: Number(l.cree),
+        signatures: sig,
+        puissance: mediane(sig.map(s => s.puissance)),
+        duree: mediane(sig.map(s => s.duree)),
+      };
+    });
+  }
+
+  appareil(id: number): Appareil | null {
+    return this.appareils().find(a => a.id === id) ?? null;
+  }
+
+  /** Crée un appareil ; renvoie null si le nom est déjà pris. */
+  creerAppareil(f: FicheAppareil): number | null {
+    try {
+      const r = this.db.prepare('INSERT INTO appareils (nom, categorie, plaque, cree) VALUES (?, ?, ?, ?)')
+        .run(f.nom, f.categorie, f.plaque, Date.now());
+      return Number(r.lastInsertRowid);
+    } catch (e) {
+      if (String(e).includes('UNIQUE')) return null;
+      throw e;
+    }
+  }
+
+  /** Modifie un appareil ; false si absent, null si le nom est déjà pris. */
+  modifierAppareil(id: number, f: FicheAppareil): boolean | null {
+    try {
+      return Number(this.db.prepare('UPDATE appareils SET nom = ?, categorie = ?, plaque = ? WHERE id = ?')
+        .run(f.nom, f.categorie, f.plaque, id).changes) > 0;
+    } catch (e) {
+      if (String(e).includes('UNIQUE')) return null;
+      throw e;
+    }
+  }
+
+  /** Supprime un appareil et ses signatures. */
+  supprimerAppareil(id: number): boolean {
+    return Number(this.db.prepare('DELETE FROM appareils WHERE id = ?').run(id).changes) > 0;
+  }
+
+  ajouterSignature(appareil: number, s: NouvelleSignature): number {
+    const r = this.db.prepare(`
+      INSERT INTO signatures (appareil, debut, fin, puissance, duree, cycles, energie, source, cree)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(appareil, s.debut, s.fin, s.puissance, s.duree, s.cycles, s.energie, s.source, Date.now());
+    return Number(r.lastInsertRowid);
+  }
+
+  supprimerSignature(id: number): boolean {
+    return Number(this.db.prepare('DELETE FROM signatures WHERE id = ?').run(id).changes) > 0;
   }
 
   fermer(): void {

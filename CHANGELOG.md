@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-11
+
+### Ajouté
+- Onglet « Appareils » dans les réglages : fiches des appareils (nom, catégorie, puissance de plaque) et mode apprentissage (allumer puis éteindre l'appareil ; la marche détectée est enregistrée comme signature).
+- API des appareils et des signatures (tables `appareils` et `signatures` dans la base).
+
 ## [0.3.1] - 2026-12-11
 
 ### Modifié

@@ -22,6 +22,7 @@ Deux affichages au choix :
 - **Vue circulaire** : une horloge des 24 dernières heures. L'anneau extérieur montre l'énergie consommée à chaque quart d'heure (HP et HC), minuit en haut ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour.
 
 - **Journal des événements** : chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie pour voir ce qui consomme le plus. Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
+- **Appareils** (Réglages → onglet Appareils) : fiche de chaque appareil (nom, catégorie, puissance de plaque facultative) et **mode apprentissage**. Choisissez l'appareil, cliquez sur « Commencer », attendez que la puissance soit stable, allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple (signature) de l'appareil. Plusieurs exemples affinent sa puissance et sa durée typiques (médianes). Ces signatures serviront à reconnaître les appareils dans le journal.
 
 Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
 
@@ -98,7 +99,7 @@ Avec une mesure toutes les 5 s, comptez environ **1 Mo par jour** (≈ 350 Mo pa
 
 ## Sécurité
 
-Le tableau de bord n'a pas de mot de passe : il est prévu pour le réseau local uniquement. **N'ouvrez pas le port 8095 sur Internet** dans la box. Pour un accès à distance, passez par un VPN (WireGuard, Tailscale…).
+Le tableau de bord n'a pas de mot de passe : il est prévu pour le réseau local uniquement. Toute personne du réseau local peut donc aussi créer ou supprimer des appareils. Les requêtes d'écriture exigent du JSON, ce qui empêche un autre site web ouvert dans votre navigateur de les envoyer à votre place. **N'ouvrez pas le port 8095 sur Internet** dans la box. Pour un accès à distance, passez par un VPN (WireGuard, Tailscale…).
 
 ## Développement (sur l'ordinateur)
 
@@ -131,5 +132,11 @@ npm run check     # vérification des types TypeScript
 | `GET /api/evenements?jour=AAAA-MM-JJ` | journal des événements d'une journée |
 | `GET /api/energie` | énergie HP/HC par quart d'heure sur 24 h (vue circulaire) |
 | `GET /api/profil?jours=30` | puissance moyenne par heure de la journée |
+| `GET /api/appareils` | appareils et leurs signatures |
+| `POST /api/appareils` | créer un appareil (`{ nom, categorie, plaque }`) |
+| `PUT /api/appareils/:id` · `DELETE /api/appareils/:id` | modifier ou supprimer un appareil (et ses signatures) |
+| `POST /api/appareils/:id/signatures` | ajouter un exemple (événement détecté) |
+| `DELETE /api/signatures/:id` | supprimer un exemple |
+| `GET /api/apprentissage?de=ms` | marches apparues depuis `de` (mode apprentissage) |
 | `GET /api/etat` | informations techniques (version, taille de la base…) |
 | `GET /api/sante` | contrôle de bon fonctionnement (utilisé par Docker) |

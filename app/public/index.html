@@ -29,22 +29,80 @@
   </header>
 
   <div id="reglages" class="panel reglages" popover aria-labelledby="t-reglages">
-    <h2 id="t-reglages">Réglages</h2>
-    <fieldset>
-      <legend>Affichage</legend>
-      <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
-      <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
-      <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
-    </fieldset>
-    <label class="choix-theme" for="theme-select">Thème
-      <select id="theme-select"></select>
-    </label>
-    <p class="petit" id="theme-message" role="status"></p>
-    <p class="petit doux" id="note-prix"></p>
-    <details>
-      <summary>Diagnostic</summary>
-      <dl class="diagnostic" id="diagnostic"></dl>
-    </details>
+    <div class="reglages-tete">
+      <h2 id="t-reglages">Réglages</h2>
+      <div class="onglets" id="onglets-reglages">
+        <button type="button" data-onglet="general" aria-pressed="true">Général</button>
+        <button type="button" data-onglet="appareils" aria-pressed="false">Appareils</button>
+      </div>
+    </div>
+    <div class="onglet-reglages" id="onglet-general">
+      <fieldset>
+        <legend>Affichage</legend>
+        <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
+        <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
+        <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
+      </fieldset>
+      <label class="choix-theme" for="theme-select">Thème
+        <select id="theme-select"></select>
+      </label>
+      <p class="petit" id="theme-message" role="status"></p>
+      <p class="petit doux" id="note-prix"></p>
+      <details>
+        <summary>Diagnostic</summary>
+        <dl class="diagnostic" id="diagnostic"></dl>
+      </details>
+    </div>
+    <div class="onglet-reglages" id="onglet-appareils" hidden>
+      <section class="apprentissage" aria-labelledby="t-apprentissage">
+        <h3 id="t-apprentissage">Apprendre un appareil</h3>
+        <div id="app-choix">
+          <label class="ligne-champ" for="app-appareil">Appareil
+            <select id="app-appareil"></select>
+          </label>
+          <button type="button" class="bascule" id="app-commencer">Commencer</button>
+        </div>
+        <div id="app-suivi" hidden>
+          <ol class="etapes petit">
+            <li>Attendez que la puissance soit stable.</li>
+            <li>Allumez l'appareil et laissez-le fonctionner au moins 20 secondes.</li>
+            <li>Éteignez-le, puis cliquez sur « Terminer ».</li>
+          </ol>
+          <p class="suivi-direct"><span id="app-papp">–</span> <span class="doux petit" id="app-chrono"></span></p>
+          <p class="petit doux" id="app-message" role="status"></p>
+          <ul class="liste-choix" id="app-evenements"></ul>
+          <div class="boutons">
+            <button type="button" class="bascule" id="app-enregistrer" disabled>Enregistrer</button>
+            <button type="button" class="bascule" id="app-terminer">Terminer</button>
+            <button type="button" class="bascule" id="app-annuler">Annuler</button>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="t-appareils">
+        <div class="section-tete">
+          <h3 id="t-appareils">Mes appareils</h3>
+          <button type="button" class="bascule" id="app-nouveau">+ Nouvel appareil</button>
+        </div>
+        <form class="fiche" id="fiche-appareil" hidden>
+          <label class="ligne-champ" for="fiche-nom">Nom
+            <input id="fiche-nom" name="nom" type="text" maxlength="40" required autocomplete="off">
+          </label>
+          <label class="ligne-champ" for="fiche-categorie">Catégorie
+            <select id="fiche-categorie" name="categorie"></select>
+          </label>
+          <label class="ligne-champ" for="fiche-plaque">Puissance sur la plaque (W)
+            <input id="fiche-plaque" name="plaque" type="number" min="1" max="20000" step="1" inputmode="numeric" placeholder="facultatif">
+          </label>
+          <p class="petit erreur" id="fiche-erreur" role="alert"></p>
+          <div class="boutons">
+            <button type="submit" class="bascule">Enregistrer</button>
+            <button type="button" class="bascule" id="fiche-annuler">Annuler</button>
+          </div>
+        </form>
+        <p class="petit doux" id="appareils-vide">Aucun appareil pour l'instant. Créez-en un, puis apprenez sa signature.</p>
+        <div id="liste-appareils"></div>
+      </section>
+    </div>
   </div>
 
   <main id="principal" class="complet">

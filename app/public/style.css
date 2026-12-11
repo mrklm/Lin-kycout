@@ -83,7 +83,7 @@ p { margin: 0; }
 /* ---------- Panneau de réglages (roue crantée) ---------- */
 .reglages {
   position: fixed; inset: 54px max(10px, env(safe-area-inset-right)) auto auto; margin: 0;
-  width: min(340px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow: auto;
+  width: min(380px, calc(100vw - 20px)); max-height: calc(100vh - 70px); overflow: auto;
   border: 1px solid var(--trait); box-shadow: 0 10px 30px rgb(0 0 0 / .35);
   padding: 14px 16px;
 }
@@ -93,6 +93,42 @@ p { margin: 0; }
 .reglages label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .reglages input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
 .choix-theme { justify-content: space-between; }
+.reglages-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.reglages-tete h2 { margin: 0; }
+.onglet-reglages { display: grid; gap: 12px; align-content: start; }
+.onglet-reglages[hidden] { display: none; }
+.reglages h3 { font-size: .85rem; margin: 0 0 6px; color: var(--doux); text-transform: uppercase; letter-spacing: .03em; }
+.reglages section { display: grid; gap: 8px; }
+.reglages input[type="text"], .reglages input[type="number"], .reglages select {
+  font: inherit; font-size: .85rem; min-height: 30px; padding: 2px 6px; border-radius: 7px; min-width: 0;
+  border: 1px solid var(--trait); background: var(--field); color: var(--field-text);
+}
+.ligne-champ { justify-content: space-between; font-size: .85rem; }
+.ligne-champ input, .ligne-champ select { width: 55%; }
+.section-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.section-tete h3 { margin: 0; }
+.boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+.bascule:disabled { opacity: .4; cursor: default; }
+.apprentissage { border: 1px solid var(--trait); border-radius: 8px; padding: 8px 12px 10px; }
+#app-choix { display: grid; gap: 8px; }
+#app-suivi { display: grid; gap: 6px; }
+#app-choix[hidden], #app-suivi[hidden], .fiche[hidden], .reglages [hidden] { display: none; }
+.etapes { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.suivi-direct { font-size: 1.4rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.liste-choix { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
+.liste-choix label { padding: 4px 6px; border: 1px solid var(--trait); border-radius: 7px; }
+.liste-choix input { accent-color: var(--accent); }
+.fiche { display: grid; gap: 8px; border: 1px solid var(--trait); border-radius: 8px; padding: 8px 12px 10px; }
+.erreur { color: var(--panel-link); margin: 0; }
+.erreur:empty { display: none; }
+.appareil { border-bottom: 1px solid var(--trait); padding: 4px 0; }
+.appareil summary { display: flex; justify-content: space-between; gap: 8px; color: var(--panel-fg); font-size: .85rem; }
+.appareil summary .doux { font-variant-numeric: tabular-nums; }
+.appareil .corps { display: grid; gap: 6px; padding: 6px 0 4px; font-size: .8rem; }
+.signatures { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.signatures li { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.supprimer { font: inherit; font-size: .8rem; background: none; border: 0; color: var(--doux); cursor: pointer; padding: 2px 6px; border-radius: 5px; }
+.supprimer:hover { color: var(--panel-link); }
 
 /* ---------- Tuiles ---------- */
 .tuiles { display: grid; gap: var(--ecart); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }

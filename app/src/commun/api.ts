@@ -112,3 +112,61 @@ export interface Etat {
   intervalleSecondes: number;
   retentionJours: number;
 }
+
+// ---------- Appareils (signatures apprises) ----------
+
+export const CATEGORIES = ['chauffage', 'eau-chaude', 'cuisine', 'froid', 'lavage', 'multimedia', 'eclairage', 'autre'] as const;
+export type Categorie = typeof CATEGORIES[number];
+export const NOMS_CATEGORIES: Record<Categorie, string> = {
+  'chauffage': 'Chauffage',
+  'eau-chaude': 'Eau chaude',
+  'cuisine': 'Cuisine',
+  'froid': 'Froid',
+  'lavage': 'Lavage',
+  'multimedia': 'Multimédia',
+  'eclairage': 'Éclairage',
+  'autre': 'Autre',
+};
+
+/** Exemple enregistré d'un appareil : un événement qu'on lui a attribué. */
+export interface Signature {
+  id: number;
+  appareil: number;
+  debut: number;      // ms
+  fin: number;        // ms
+  puissance: number;  // VA
+  duree: number;      // ms
+  cycles: number;
+  energie: number;    // Wh
+  source: 'apprentissage' | 'journal';
+  cree: number;       // ms
+}
+
+export interface Appareil {
+  id: number;
+  nom: string;
+  categorie: Categorie;
+  plaque: number | null;      // puissance indiquée sur la plaque (W), facultative
+  cree: number;
+  signatures: Signature[];    // de la plus récente à la plus ancienne
+  puissance: number | null;   // VA, médiane des signatures
+  duree: number | null;       // ms, médiane des signatures
+}
+
+/** Données saisies pour créer ou modifier un appareil. */
+export interface FicheAppareil {
+  nom: string;
+  categorie: Categorie;
+  plaque: number | null;
+}
+
+/** Signature à enregistrer (un événement détecté). */
+export type NouvelleSignature = Omit<Signature, 'id' | 'appareil' | 'cree'>;
+
+/** Suivi en direct du mode apprentissage. */
+export interface Apprentissage {
+  de: number;           // début de l'apprentissage (ms, horloge du serveur)
+  maintenant: number;
+  papp: number | null;  // dernière puissance mesurée
+  evenements: Evenement[];
+}

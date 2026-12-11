@@ -1,5 +1,6 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
+import { construireAppareils } from './appareils.js';
 import type { Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
@@ -592,6 +593,7 @@ construireOnglets();
 construireReglages();
 construireChoixConso();
 construireJournal();
+construireAppareils();
 appliquerAffichage();
 
 boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
