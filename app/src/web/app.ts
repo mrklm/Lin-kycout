@@ -1,6 +1,7 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
-import type { Direct, Energie, Etat, Jour, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import type { Direct, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
 import { dessinerColonnes, dessinerCourbe, type PointCourbe } from './graphiques.js';
 import { themeStore } from './theme-store.js';
@@ -57,9 +58,10 @@ let mois: Mois[] = [];
 let profil: Profil | null = null;
 let energie: Energie | null = null;
 
-type Affichage = 'complet' | 'circulaire';
+type Affichage = 'complet' | 'circulaire' | 'journal';
+const versAffichage = (v: string | null): Affichage => (v === 'circulaire' || v === 'journal' ? v : 'complet');
 const lireAffichage = (): Affichage => {
-  try { return localStorage.getItem('linky.affichage') === 'circulaire' ? 'circulaire' : 'complet'; } catch { return 'complet'; }
+  try { return versAffichage(localStorage.getItem('linky.affichage')); } catch { return 'complet'; }
 };
 let affichage: Affichage = lireAffichage();
 
@@ -425,11 +427,108 @@ function construireSelecteurTheme(): void {
   synchroniser();
 }
 
+// ---------- Journal des événements ----------
+
+const aujourdhuiLocal = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const decalerJour = (jour: string, n: number): string => {
+  const d = new Date(`${jour}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+let jourJournal = aujourdhuiLocal();
+let journal: Journal | null = null;
+
+const formatsJournal: FormatsJournal = {
+  heure: t => fHeure.format(t),
+  duree: ms => {
+    const s = Math.round(ms / 1000);
+    if (s < 60) return `${s} s`;
+    const min = Math.round(s / 60);
+    return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+  },
+  va,
+  energie: wh => (wh >= 1000 ? `${nb2.format(wh / 1000)} kWh` : `${nb0.format(wh)} Wh`),
+};
+
+function evenementsFiltres(): Evenement[] {
+  if (!journal) return [];
+  const min = Number(($('journal-filtre') as HTMLSelectElement).value) || 0;
+  const tri = ($('journal-tri') as HTMLSelectElement).value;
+  const liste = journal.evenements.filter(e => e.puissance >= min);
+  if (tri === 'energie') liste.sort((a, b) => b.energie - a.energie);
+  else if (tri === 'puissance') liste.sort((a, b) => b.puissance - a.puissance);
+  return liste;
+}
+
+function dessinerJournal(): void {
+  if (!journal) return;
+  const j = journal;
+  const liste = evenementsFiltres();
+  dessinerFrise($('g-journal'), j, liste, formatsJournal);
+
+  const identifie = liste.reduce((s, e) => s + e.energie, 0) / 1000;
+  let resume = `${liste.length} événement${liste.length > 1 ? 's' : ''} · ≈ ${kwh(identifie)} repérés`;
+  if (j.consoJour !== null && j.consoJour > 0) {
+    resume += ` sur ${kwh(j.consoJour)} consommés (${nb0.format(Math.min(100, (identifie / j.consoJour) * 100))} %) ; le reste : talon et petits appareils`;
+  }
+  if (j.nbMesures === 0) resume = 'Aucune mesure brute enregistrée ce jour-là.';
+  texte('journal-resume', resume);
+
+  $('tab-journal').replaceChildren(...liste.map(e => {
+    const tr = ligneTableau([
+      fHeure.format(e.debut),
+      e.enCours ? '–' : fHeure.format(e.fin),
+      va(e.puissance),
+      formatsJournal.duree(e.duree),
+      String(e.cycles),
+      formatsJournal.energie(e.energie),
+    ]);
+    if (e.enCours) tr.classList.add('en-cours');
+    tr.title = infosEvenement(e, formatsJournal).join('\n');
+    return tr;
+  }));
+}
+
+async function majJournal(): Promise<void> {
+  if (affichage !== 'journal') return;
+  journal = await lire<Journal>(`/api/evenements?jour=${jourJournal}`);
+  dessinerJournal();
+}
+
+function construireJournal(): void {
+  const champ = $('journal-jour') as HTMLInputElement;
+  const suivant = $('journal-suivant') as HTMLButtonElement;
+  const changer = (jour: string) => {
+    const auj = aujourdhuiLocal();
+    jourJournal = jour > auj ? auj : jour;
+    champ.value = jourJournal;
+    champ.max = auj;
+    suivant.disabled = jourJournal >= auj;
+    void majJournal().catch(signalerErreur);
+  };
+  champ.value = jourJournal;
+  champ.max = jourJournal;
+  suivant.disabled = true;
+  champ.addEventListener('change', () => { if (champ.value) changer(champ.value); });
+  $('journal-precedent').addEventListener('click', () => changer(decalerJour(jourJournal, -1)));
+  suivant.addEventListener('click', () => changer(decalerJour(jourJournal, 1)));
+  $('journal-filtre').addEventListener('change', dessinerJournal);
+  $('journal-tri').addEventListener('change', dessinerJournal);
+}
+
 // ---------- Affichage et tableaux ----------
 
 function dessinerTout(): void {
   if (affichage === 'circulaire') {
     dessinerVueCirculaire();
+    return;
+  }
+  if (affichage === 'journal') {
+    dessinerJournal();
     return;
   }
   dessinerPuissance();
@@ -441,8 +540,10 @@ function appliquerAffichage(): void {
   const main = $('principal');
   main.classList.toggle('complet', affichage === 'complet');
   main.classList.toggle('circulaire', affichage === 'circulaire');
+  main.classList.toggle('journal', affichage === 'journal');
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="affichage"]')) r.checked = r.value === affichage;
   if (affichage === 'circulaire') void majEnergie().catch(signalerErreur);
+  else if (affichage === 'journal') void majJournal().catch(signalerErreur);
   else void majPuissance().catch(signalerErreur);
   dessinerTout();
 }
@@ -451,12 +552,12 @@ function construireReglages(): void {
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="affichage"]')) {
     r.addEventListener('change', () => {
       if (!r.checked) return;
-      affichage = r.value === 'circulaire' ? 'circulaire' : 'complet';
+      affichage = versAffichage(r.value);
       try { localStorage.setItem('linky.affichage', affichage); } catch { /* stockage indisponible */ }
       appliquerAffichage();
     });
   }
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.bascule')) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.bascule[data-carte]')) {
     b.addEventListener('click', () => {
       const carte = $(b.dataset.carte ?? '');
       const tableau = !carte.classList.contains('vue-tableau');
@@ -490,11 +591,13 @@ construireSelecteurTheme();
 construireOnglets();
 construireReglages();
 construireChoixConso();
+construireJournal();
 appliquerAffichage();
 
 boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
 boucle(async () => { if (affichage === 'complet') await majPuissance(); }, () => (plage === '1h' ? 10_000 : 60_000));
 boucle(majEnergie, () => 60_000);
+boucle(async () => { if (affichage === 'journal' && jourJournal === aujourdhuiLocal()) await majJournal(); }, () => 60_000);
 boucle(majHistorique, () => 5 * 60_000);
 boucle(majDiagnostic, () => 30_000);
 
@@ -502,6 +605,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   void lire<Direct>('/api/direct').then(majDirect).catch(signalerErreur);
   if (affichage === 'complet') void majPuissance().catch(signalerErreur);
+  else if (affichage === 'journal') void majJournal().catch(signalerErreur);
   else void majEnergie().catch(signalerErreur);
 });
 

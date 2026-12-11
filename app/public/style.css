@@ -181,9 +181,20 @@ th { color: var(--doux); font-weight: 600; position: sticky; top: 0; background:
 
 /* ---------- Mise en page ---------- */
 main { display: grid; gap: var(--ecart); }
-#carte-circulaire { display: none; }
-main.circulaire > .carte { display: none; }
-main.circulaire > #carte-circulaire { display: flex; }
+#carte-circulaire, #carte-journal { display: none; }
+main.circulaire > .carte, main.journal > .carte { display: none; }
+main.circulaire > #carte-circulaire, main.journal > #carte-journal { display: flex; }
+#carte-journal .tableau { display: block; height: 420px; }
+#carte-journal .zone-graphique { height: 200px; flex: 0 0 auto; margin-bottom: 6px; }
+#carte-journal input[type="date"] {
+  font: inherit; font-size: .8rem; min-height: 28px; padding: 2px 6px; border-radius: 7px;
+  border: 1px solid var(--trait); background: var(--field); color: var(--field-text);
+}
+#carte-journal .bascule:disabled { opacity: .4; cursor: default; }
+#tab-journal tr { cursor: default; }
+#tab-journal tr.en-cours td:first-child::after { content: " (en cours)"; color: var(--doux); }
+.graphique .evenement.serie rect.serie-ligne { opacity: .55; }
+.graphique .evenement:hover rect.serie-ligne { opacity: 1; }
 main.circulaire #g-circulaire { height: min(94vw, 460px); }
 main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horloge en premier */
 
@@ -215,6 +226,17 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
   main.circulaire > .tuiles { grid-area: t; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); overflow: hidden; }
   main.circulaire > .tuiles .tuile.principale { grid-column: auto; }
   main.circulaire > #carte-circulaire { grid-area: c; }
+
+  main.journal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "t" "e";
+  }
+  main.journal > .tuiles { grid-area: t; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
+  main.journal > .tuiles .tuile.principale { grid-column: auto; }
+  main.journal > #carte-journal { grid-area: e; }
+  #carte-journal .zone-graphique { height: auto; flex: 0 0 34%; }
+  #carte-journal .tableau { height: auto; flex: 1 1 auto; }
   main.circulaire #g-circulaire { height: auto; }
 }
 

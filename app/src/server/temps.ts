@@ -38,3 +38,17 @@ export function joursDansMois(mois: string): number {
   const [a, m] = mois.split('-').map(Number);
   return new Date(Date.UTC(a, m, 0)).getUTCDate();
 }
+
+/** Instant (ms) de minuit au début du jour AAAA-MM-JJ, dans le fuseau donné. */
+export function debutJour(jour: string, fuseau: string): number {
+  const [a, m, j] = jour.split('-').map(Number);
+  const cible = Date.UTC(a, m - 1, j);
+  let t = cible;
+  for (let k = 0; k < 3; k++) {   // deux passes suffisent, y compris aux changements d'heure
+    const p = partiesLocales(t, fuseau);
+    const [pa, pm, pj] = p.jour.split('-').map(Number);
+    const vu = Date.UTC(pa, pm - 1, pj, p.heure, p.minute);
+    t -= vu - cible;
+  }
+  return t;
+}

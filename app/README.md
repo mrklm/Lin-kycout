@@ -21,6 +21,8 @@ Deux affichages au choix :
   - talon de nuit : puissance minimale entre 1 h et 5 h, jour par jour.
 - **Vue circulaire** : une horloge des 24 dernières heures. L'anneau extérieur montre l'énergie consommée à chaque quart d'heure (HP et HC), minuit en haut ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour.
 
+- **Journal des événements** : chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie pour voir ce qui consomme le plus. Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
+
 Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
 
 Les coûts sont calculés avec les prix du fichier `.env`, sans l'abonnement. Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
@@ -126,6 +128,7 @@ npm run check     # vérification des types TypeScript
 | `GET /api/puissance?plage=1h\|6h\|24h\|7j\|30j` | courbe de puissance (moyenne, min, max) |
 | `GET /api/jours?n=30` | consommation et talon de nuit par jour |
 | `GET /api/mois?n=12` | consommation par mois |
+| `GET /api/evenements?jour=AAAA-MM-JJ` | journal des événements d'une journée |
 | `GET /api/energie` | énergie HP/HC par quart d'heure sur 24 h (vue circulaire) |
 | `GET /api/profil?jours=30` | puissance moyenne par heure de la journée |
 | `GET /api/etat` | informations techniques (version, taille de la base…) |

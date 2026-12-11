@@ -34,6 +34,7 @@
       <legend>Affichage</legend>
       <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
       <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
+      <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
     </fieldset>
     <label class="choix-theme" for="theme-select">Thème
       <select id="theme-select"></select>
@@ -148,6 +149,37 @@
         </ul>
       </div>
       <div class="zone-graphique" id="g-circulaire"></div>
+    </section>
+    <section class="panel carte" id="carte-journal" aria-labelledby="t-journal">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-journal">Journal des événements</h2>
+          <p class="doux petit" id="journal-resume"></p>
+        </div>
+        <div class="outils">
+          <button type="button" class="bascule" id="journal-precedent" aria-label="Jour précédent">‹</button>
+          <input type="date" id="journal-jour" aria-label="Jour affiché">
+          <button type="button" class="bascule" id="journal-suivant" aria-label="Jour suivant">›</button>
+          <select id="journal-filtre" aria-label="Puissance minimale">
+            <option value="0">Toutes les marches</option>
+            <option value="300">300 VA et plus</option>
+            <option value="1000">1 000 VA et plus</option>
+          </select>
+          <select id="journal-tri" aria-label="Ordre de la liste">
+            <option value="heure">Par heure</option>
+            <option value="energie">Par énergie</option>
+            <option value="puissance">Par puissance</option>
+          </select>
+        </div>
+      </div>
+      <div class="zone-graphique" id="g-journal"></div>
+      <div class="tableau" id="liste-journal">
+        <table>
+          <thead><tr><th>Début</th><th>Fin</th><th>Puissance</th><th>Fonctionnement</th><th>Cycles</th><th>Énergie ≈</th></tr></thead>
+          <tbody id="tab-journal"></tbody>
+        </table>
+        <p class="doux petit">Marches de puissance d'au moins 80 VA, confirmées sur 10 s. Les cycles rapprochés d'une même puissance sont regroupés. Énergie estimée : puissance × durée.</p>
+      </div>
     </section>
   </main>
 </body>

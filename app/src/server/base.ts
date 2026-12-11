@@ -97,6 +97,12 @@ export class Base {
     });
   }
 
+  /** Mesures brutes (horodatage, puissance) entre `de` et `a` exclus. */
+  mesuresEntre(de: number, a: number): { ts: number; papp: number }[] {
+    return this.db.prepare('SELECT ts, papp FROM mesures WHERE ts >= ? AND ts < ? ORDER BY ts').all(de, a)
+      .map(l => ({ ts: Number(l.ts), papp: Number(l.papp) }));
+  }
+
   /** Puissance regroupée par intervalles de `pas` ms depuis `de`. */
   serieAgregee(de: number, pas: number): PointPuissance[] {
     const lignes = this.db.prepare(`

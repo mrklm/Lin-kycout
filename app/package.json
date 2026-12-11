@@ -1,6 +1,6 @@
 {
   "name": "linky-la-musse",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Collecte des données TIC du Linky (via l'ESP32) et tableau de bord de consommation",
   "private": true,
   "type": "module",

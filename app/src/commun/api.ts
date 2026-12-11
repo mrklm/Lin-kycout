@@ -64,6 +64,27 @@ export interface Energie {
   points: { t: number; hp: number; hc: number }[];
 }
 
+/** Appareil repéré par une marche de puissance (ou série de cycles d'un même appareil). */
+export interface Evenement {
+  debut: number;      // ms
+  fin: number;        // ms (instant présent si en cours)
+  puissance: number;  // VA, hauteur de la marche
+  duree: number;      // ms de fonctionnement (somme des cycles)
+  cycles: number;     // nombre de marches regroupées
+  energie: number;    // Wh estimés (puissance × durée)
+  enCours: boolean;
+}
+
+export interface Journal {
+  jour: string;              // AAAA-MM-JJ
+  debut: number;             // minuit (ms)
+  fin: number;               // minuit suivant (ms)
+  seuil: number;             // VA, plus petite marche détectée
+  nbMesures: number;         // mesures brutes analysées dans la journée
+  consoJour: number | null;  // kWh mesurés au compteur ce jour-là
+  evenements: Evenement[];
+}
+
 export interface Jour extends Conso {
   jour: string;          // AAAA-MM-JJ
   partiel: boolean;      // journée incomplètement mesurée

@@ -3,12 +3,13 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Direct, Energie, Etat, Jour, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Direct, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
 import { consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
 import type { Collecteur } from './collecteur.ts';
 import type { Config } from './config.ts';
-import { ajouterJours, joursDansMois, partiesLocales } from './temps.ts';
+import { ajouterJours, debutJour, joursDansMois, partiesLocales } from './temps.ts';
 
 const DOSSIER_PUBLIC = path.resolve(import.meta.dirname, '../../public');
 
@@ -59,6 +60,22 @@ function jours(ctx: Contexte, de: string, a: string): Jour[] {
   return consoParJour(lignes, config.prix, { jour: maintenant.jour, minutes: maintenant.heure * 60 + maintenant.minute })
     .filter(j => j.jour <= a)
     .map(j => ({ ...j, talon: talons.get(j.jour) ?? null }));
+}
+
+/** Événements d'une journée, détectés dans les mesures brutes. */
+function journal(ctx: Contexte, jour: string, aujourdhui: string): Journal {
+  const debut = debutJour(jour, ctx.config.fuseau);
+  const fin = debutJour(ajouterJours(jour, 1), ctx.config.fuseau);
+  const marge = 6 * H;   // pour voir ce qui était déjà allumé avant minuit, et ce qui s'éteint après
+  const points = ctx.base.mesuresEntre(debut - marge, fin + marge);
+  const jourCalcule = jours(ctx, jour, jour)[0];
+  return {
+    jour, debut, fin,
+    seuil: OPTIONS_DETECTION.seuil,
+    nbMesures: points.filter(p => p.ts >= debut && p.ts < fin).length,
+    consoJour: jourCalcule ? Math.round((jourCalcule.hp + jourCalcule.hc) * 1000) / 1000 : null,
+    evenements: analyser(points, debut, fin, jour === aujourdhui),
+  };
 }
 
 function direct(ctx: Contexte): Direct {
@@ -140,6 +157,13 @@ async function api(ctx: Contexte, url: URL, res: ServerResponse): Promise<void> 
         points: energieParIntervalle(ctx.base.lignesIntervalles(debut, pas), pas),
       };
       return envoyerJson(res, 200, energie);
+    }
+    case '/api/evenements': {
+      const jour = url.searchParams.get('jour') ?? aujourdhui;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(jour) || Number.isNaN(Date.parse(jour))) {
+        return envoyerJson(res, 400, { erreur: 'Date invalide (AAAA-MM-JJ attendu)' });
+      }
+      return envoyerJson(res, 200, journal(ctx, jour, aujourdhui));
     }
     case '/api/jours': {
       const n = entierBorne(url.searchParams.get('n'), 30, 1, 3660);

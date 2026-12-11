@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0] - 2026-12-11
+
+### Ajouté
+- Journal des événements (Réglages → Affichage) : repère dans les mesures brutes chaque appareil qui s'allume et s'éteint (marche d'au moins 80 VA confirmée sur 10 s), regroupe les cycles d'un même appareil, estime l'énergie ; frise de la journée, liste triable, filtre par puissance, navigation jour par jour, part de la consommation repérée.
+
 ## [0.2.1] - 2026-12-11
 
 ### Ajouté
