@@ -117,6 +117,26 @@ export interface Journal {
   evenements: Evenement[];
 }
 
+/** Part de la vue en anneaux : énergie (Wh) et sous-parts, du centre vers l'extérieur. */
+export interface NoeudRepartition {
+  cle: string;
+  nom: string;   // vide pour une utilisation (l'heure de début sert de nom)
+  type: 'racine' | 'categorie' | 'appareil' | 'utilisation' | 'jour' | 'non-attribue' | 'tranche' | 'reste';
+  energie: number;          // Wh
+  couleur: string | null;   // null = couleur du thème
+  debut?: number;           // utilisation : début (ms)
+  jour?: string;            // jour : AAAA-MM-JJ
+  enfants: NoeudRepartition[];
+}
+
+export interface Repartition {
+  de: string;              // premier jour (AAAA-MM-JJ)
+  a: string;               // dernier jour
+  jours: number;
+  mesure: number | null;   // Wh mesurés au compteur sur la période
+  racine: NoeudRepartition;
+}
+
 export interface Jour extends Conso {
   jour: string;          // AAAA-MM-JJ
   partiel: boolean;      // journée incomplètement mesurée

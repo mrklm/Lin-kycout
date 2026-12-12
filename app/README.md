@@ -14,7 +14,7 @@ La **roue crantée** en haut à droite ouvre les réglages : affichage, thème (
 
 L'onglet **Logement** des réglages contient le profil du logement : son **nom** (affiché à côté de « Lin-Kycout » dans l'en-tête et l'onglet du navigateur), les **prix** du contrat (HP, HC, abonnement mensuel) et les **seuils** de puissance (attention, alerte). Ce profil est enregistré dans la base de données du NAS : il ne figure ni dans le code ni dans le dépôt. Tant que rien n'y est enregistré, les valeurs du fichier `.env` s'appliquent ; le bouton « Valeurs par défaut » y revient.
 
-Deux affichages au choix :
+Quatre affichages au choix (Réglages → Affichage) : tableau de bord complet, vue circulaire, répartition par appareil et journal des événements.
 
 - **Tableau de bord complet**, qui tient sur une seule page d'ordinateur :
   - tuiles : puissance en direct (part des 9 kVA), aujourd'hui, hier, mois en cours avec projection, talon de nuit ;
@@ -22,6 +22,7 @@ Deux affichages au choix :
   - consommation HP/HC **par jour** (30 jours), **par mois** (12 mois) ou **par heure** de la journée (moyenne sur 30 jours, pour repérer un appareil qui tourne en journée), au choix dans une liste ; le bouton **Tableau** affiche les valeurs ;
   - talon de nuit : puissance minimale entre 1 h et 5 h, jour par jour.
 - **Vue circulaire** : une horloge des 24 dernières heures. L'anneau extérieur montre l'énergie consommée à chaque quart d'heure (HP et HC), minuit en haut ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour.
+- **Répartition par appareil** : des anneaux concentriques, comme un analyseur d'utilisation des disques. Au centre, l'énergie de la période ; premier anneau, les catégories (plus les événements « non attribués » et le « talon et petits appareils », c'est-à-dire le reste de la consommation mesurée) ; deuxième anneau, les appareils (ou les tranches de puissance des événements non attribués) ; troisième anneau, chaque utilisation (période d'un jour) ou chaque jour (7 ou 30 jours). Cliquez sur une part pour la placer au centre et voir son détail, au centre (ou sur le fil en haut de la liste) pour remonter. Les couleurs sont celles des appareils, et celle de la famille pour les catégories. L'énergie des appareils est estimée (puissance × durée), donc à prendre comme un ordre de grandeur.
 
 - **Journal des événements** : chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie pour voir ce qui consomme le plus. Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
 - **Appareils** (Réglages → onglet Appareils) : fiche de chaque appareil (nom, catégorie, puissance de plaque facultative, **couleur**) et **mode apprentissage**. Choisissez l'appareil, cliquez sur « Commencer », attendez que la puissance soit stable, allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple (signature) de l'appareil. Plusieurs exemples affinent sa puissance et sa durée typiques (médianes). Les appareils appris apparaissent ensuite par leur nom dans le journal, avec leur couleur (pastille devant le nom, trait coloré sur la frise). Couleur au choix : celle du thème, l'une des 36 du nuancier (12 familles × 3 clartés), ou n'importe quelle autre (« Autre couleur… »). Un nouvel appareil reçoit d'office une nuance de la famille de sa catégorie : bleu pour l'eau chaude, rouge pour la cuisine, orange pour le chauffage, cyan pour le froid, violet pour le lavage, indigo pour le multimédia, jaune pour l'éclairage, vert pour « autre ». Ce tableau se modifie dans `FAMILLE_CATEGORIE` (`src/commun/api.ts`).
@@ -137,6 +138,7 @@ npm run check     # vérification des types TypeScript
 | `GET /api/energie` | énergie HP/HC par quart d'heure sur 24 h (vue circulaire) |
 | `GET /api/profil?jours=30` | puissance moyenne par heure de la journée |
 | `GET /api/logement` · `PUT` · `DELETE` | profil du logement (nom, prix, seuils) : lire, enregistrer, revenir aux valeurs du `.env` |
+| `GET /api/repartition?jour=AAAA-MM-JJ&jours=7` | répartition par catégorie, appareil et utilisation (ou jour) sur les `jours` jours se terminant à `jour` (1 à 31) |
 | `GET /api/appareils` | appareils et leurs signatures |
 | `POST /api/appareils` | créer un appareil (`{ nom, categorie, plaque, couleur }`, couleur `#RRVVBB` ou `null`) |
 | `PUT /api/appareils/:id` · `DELETE /api/appareils/:id` | modifier ou supprimer un appareil (et ses signatures) |

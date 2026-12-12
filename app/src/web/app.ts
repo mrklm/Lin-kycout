@@ -2,8 +2,9 @@
 
 import { construireAppareils, pastille } from './appareils.js';
 import { afficherNomLogement, construireLogement } from './logement.js';
+import { afficherRepartition, redessiner, type FormatsAnneaux } from './anneaux.js';
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
-import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
+import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, Repartition, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire } from './circulaire.js';
 import { afficherInfo, dessinerColonnes, dessinerCourbe, masquerInfo, type PointCourbe } from './graphiques.js';
@@ -64,8 +65,8 @@ let mois: Mois[] = [];
 let profil: Profil | null = null;
 let energie: Energie | null = null;
 
-type Affichage = 'complet' | 'circulaire' | 'journal';
-const versAffichage = (v: string | null): Affichage => (v === 'circulaire' || v === 'journal' ? v : 'complet');
+type Affichage = 'complet' | 'circulaire' | 'journal' | 'repartition';
+const versAffichage = (v: string | null): Affichage => (v === 'circulaire' || v === 'journal' || v === 'repartition' ? v : 'complet');
 const lireAffichage = (): Affichage => {
   try { return versAffichage(localStorage.getItem('linky.affichage')); } catch { return 'complet'; }
 };
@@ -648,6 +649,51 @@ function construireJournal(): void {
   $('journal-tri').addEventListener('change', dessinerJournal);
 }
 
+// ---------- Répartition par appareil (anneaux) ----------
+
+let jourRepartition = aujourdhuiLocal();
+let repartition: Repartition | null = null;
+const fJourMois = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const joursRepartition = () => Number(($('rep-jours') as HTMLSelectElement).value) || 1;
+const formatsAnneaux: FormatsAnneaux = {
+  energie: wh => (wh >= 1000 ? `${nb2.format(wh / 1000)} kWh` : `${nb0.format(wh)} Wh`),
+  heure: t => fHeure.format(t),
+  jour: j => fJourMois.format(new Date(`${j}T12:00:00`)),
+  periode: r => (r.jours > 1
+    ? `${fJourMois.format(new Date(`${r.de}T12:00:00`))} → ${fJourMois.format(new Date(`${r.a}T12:00:00`))}`
+    : r.a === aujourdhuiLocal() ? 'Aujourd’hui' : fJourMois.format(new Date(`${r.a}T12:00:00`))),
+};
+
+function dessinerRepartition(): void {
+  if (affichage === 'repartition' && repartition) redessiner();
+}
+
+async function majRepartition(): Promise<void> {
+  if (affichage !== 'repartition') return;
+  repartition = await lire<Repartition>(`/api/repartition?jour=${jourRepartition}&jours=${joursRepartition()}`);
+  afficherRepartition($('g-repartition'), $('anneaux-liste'), repartition, formatsAnneaux);
+}
+
+function construireRepartition(): void {
+  const champ = $('rep-jour') as HTMLInputElement;
+  const suivant = $('rep-suivant') as HTMLButtonElement;
+  const changer = (jour: string) => {
+    const auj = aujourdhuiLocal();
+    jourRepartition = jour > auj ? auj : jour;
+    champ.value = jourRepartition;
+    champ.max = auj;
+    suivant.disabled = jourRepartition >= auj;
+    void majRepartition().catch(signalerErreur);
+  };
+  champ.value = jourRepartition;
+  champ.max = jourRepartition;
+  suivant.disabled = true;
+  champ.addEventListener('change', () => { if (champ.value) changer(champ.value); });
+  $('rep-precedent').addEventListener('click', () => changer(decalerJour(jourRepartition, -joursRepartition())));
+  suivant.addEventListener('click', () => changer(decalerJour(jourRepartition, joursRepartition())));
+  $('rep-jours').addEventListener('change', () => void majRepartition().catch(signalerErreur));
+}
+
 // ---------- Affichage et tableaux ----------
 
 function dessinerTout(): void {
@@ -657,6 +703,10 @@ function dessinerTout(): void {
   }
   if (affichage === 'journal') {
     dessinerJournal();
+    return;
+  }
+  if (affichage === 'repartition') {
+    dessinerRepartition();
     return;
   }
   dessinerPuissance();
@@ -669,9 +719,11 @@ function appliquerAffichage(): void {
   main.classList.toggle('complet', affichage === 'complet');
   main.classList.toggle('circulaire', affichage === 'circulaire');
   main.classList.toggle('journal', affichage === 'journal');
+  main.classList.toggle('repartition', affichage === 'repartition');
   for (const r of document.querySelectorAll<HTMLInputElement>('input[name="affichage"]')) r.checked = r.value === affichage;
   if (affichage === 'circulaire') void majEnergie().catch(signalerErreur);
   else if (affichage === 'journal') void majJournal().catch(signalerErreur);
+  else if (affichage === 'repartition') void majRepartition().catch(signalerErreur);
   else void majPuissance().catch(signalerErreur);
   dessinerTout();
 }
@@ -720,6 +772,7 @@ construireOnglets();
 construireReglages();
 construireChoixConso();
 construireJournal();
+construireRepartition();
 construireAppareils();
 construireLogement();
 construirePeriode();
@@ -730,6 +783,7 @@ boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
 boucle(async () => { if (affichage === 'complet') await majPuissance(); }, () => (plage === '1h' ? 10_000 : 60_000));
 boucle(majEnergie, () => 60_000);
 boucle(async () => { if (affichage === 'journal' && jourJournal === aujourdhuiLocal()) await majJournal(); }, () => 60_000);
+boucle(async () => { if (affichage === 'repartition' && jourRepartition === aujourdhuiLocal()) await majRepartition(); }, () => 5 * 60_000);
 boucle(majHistorique, () => 5 * 60_000);
 boucle(majDiagnostic, () => 30_000);
 boucle(majPlages, () => 10 * 60_000);
@@ -739,6 +793,7 @@ document.addEventListener('visibilitychange', () => {
   void lire<Direct>('/api/direct').then(majDirect).catch(signalerErreur);
   if (affichage === 'complet') void majPuissance().catch(signalerErreur);
   else if (affichage === 'journal') void majJournal().catch(signalerErreur);
+  else if (affichage === 'repartition') void majRepartition().catch(signalerErreur);
   else void majEnergie().catch(signalerErreur);
 });
 

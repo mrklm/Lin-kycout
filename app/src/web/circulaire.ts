@@ -29,12 +29,12 @@ function angle(t: number): number {
   return ((d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600) / 24) * TOUR;
 }
 
-function point(cx: number, cy: number, r: number, a: number): string {
+export function point(cx: number, cy: number, r: number, a: number): string {
   return `${(cx + r * Math.sin(a)).toFixed(2)},${(cy - r * Math.cos(a)).toFixed(2)}`;
 }
 
 /** Secteur d'anneau entre les rayons r1 < r2 et les angles a1 < a2. */
-function secteur(cx: number, cy: number, r1: number, r2: number, a1: number, a2: number): string {
+export function secteur(cx: number, cy: number, r1: number, r2: number, a1: number, a2: number): string {
   // Tour complet : deux demi-anneaux (un arc dont les extrémités se confondent ne se dessine pas)
   if (a2 - a1 >= TOUR - 0.01) {
     const m = a1 + Math.PI;

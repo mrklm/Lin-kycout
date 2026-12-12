@@ -3,9 +3,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Apprentissage, Direct, Logement, ReglagesLogement, PlagesHc, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Apprentissage, Direct, Logement, Repartition, ReglagesLogement, PlagesHc, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
 import { deduirePlages } from './plages.ts';
 import { fusionnerLogement, lireLogement } from './logement.ts';
+import { construireRepartition } from './repartition.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
@@ -320,6 +321,18 @@ async function apiLecture(ctx: Contexte, url: URL, res: ServerResponse): Promise
         return envoyerJson(res, 400, { erreur: 'Date invalide (AAAA-MM-JJ attendu)' });
       }
       return envoyerJson(res, 200, journal(ctx, jour, aujourdhui));
+    }
+    case '/api/repartition': {
+      // jours se terminant au jour demandé (inclus)
+      const jour = url.searchParams.get('jour') ?? aujourdhui;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(jour) || Number.isNaN(Date.parse(jour))) {
+        return envoyerJson(res, 400, { erreur: 'Date invalide (AAAA-MM-JJ attendu)' });
+      }
+      const n = entierBorne(url.searchParams.get('jours'), 1, 1, 31);
+      const fin = jour > aujourdhui ? aujourdhui : jour;
+      const journaux = Array.from({ length: n }, (_, i) => journal(ctx, ajouterJours(fin, i - n + 1), aujourdhui));
+      const r: Repartition = construireRepartition(journaux, ctx.base.appareils());
+      return envoyerJson(res, 200, r);
     }
     case '/api/jours': {
       const n = entierBorne(url.searchParams.get('n'), 30, 1, 3660);

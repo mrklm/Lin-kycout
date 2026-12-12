@@ -43,6 +43,7 @@
         <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
         <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
         <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
+        <label><input type="radio" name="affichage" value="repartition"> Répartition par appareil</label>
       </fieldset>
       <label class="choix-theme" for="theme-select">Thème
         <select id="theme-select"></select>
@@ -305,6 +306,32 @@
           <tbody id="tab-journal"></tbody>
         </table>
         <p class="doux petit">Marches de puissance d'au moins 80 VA, confirmées sur 10 s. Les cycles rapprochés d'une même puissance sont regroupés. Énergie estimée : puissance × durée.</p>
+      </div>
+    </section>
+    <section class="panel carte" id="carte-repartition" aria-labelledby="t-repartition">
+      <div class="carte-entete">
+        <div>
+          <h2 id="t-repartition">Répartition par appareil</h2>
+          <p class="doux petit">Du centre vers l'extérieur : catégories, appareils, utilisations. Cliquez sur une part pour la détailler, au centre pour remonter.</p>
+        </div>
+        <div class="outils">
+          <button type="button" class="bascule" id="rep-precedent" aria-label="Période précédente">‹</button>
+          <input type="date" id="rep-jour" aria-label="Dernier jour de la période">
+          <button type="button" class="bascule" id="rep-suivant" aria-label="Période suivante">›</button>
+          <select id="rep-jours" aria-label="Durée de la période">
+            <option value="1">1 jour</option>
+            <option value="7">7 jours</option>
+            <option value="30">30 jours</option>
+          </select>
+        </div>
+      </div>
+      <div class="repartition-corps">
+        <div class="zone-graphique" id="g-repartition"></div>
+        <div class="repartition-cote">
+          <p class="petit" id="anneaux-fil"></p>
+          <ul class="anneaux-liste" id="anneaux-liste"></ul>
+          <p class="doux petit">Énergie des appareils estimée (puissance × durée) ; « Talon et petits appareils » : le reste de la consommation mesurée au compteur.</p>
+        </div>
       </div>
     </section>
   </main>

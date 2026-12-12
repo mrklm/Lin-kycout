@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.11.0] - 2026-12-12
+
+### Ajouté
+- Quatrième affichage « Répartition par appareil » : anneaux concentriques (catégories, appareils, puis utilisations ou jours), avec les événements non attribués par tranche de puissance et le reste de la consommation mesurée (talon et petits appareils). Clic sur une part pour la détailler, au centre pour remonter ; liste des parts avec énergie et pourcentage ; période de 1, 7 ou 30 jours.
+- API : `GET /api/repartition?jour=AAAA-MM-JJ&jours=1..31`.
+
+### Corrigé
+- Les pastilles des légendes HP / HC avaient pris la forme ronde des pastilles d'appareil (depuis la 0.8.0).
+
 ## [0.10.0] - 2026-12-12
 
 ### Ajouté

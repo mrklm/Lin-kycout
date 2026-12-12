@@ -122,7 +122,7 @@ async function supprimerAppareil(a: Appareil): Promise<void> {
 
 /** Petit rond de la couleur d'un appareil, placé devant son nom. */
 export function pastille(couleur: string): HTMLSpanElement {
-  const p = creer('span', { className: 'pastille' });
+  const p = creer('span', { className: 'pastille-appareil' });
   p.style.background = couleur;
   p.setAttribute('aria-hidden', 'true');
   return p;

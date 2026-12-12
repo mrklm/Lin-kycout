@@ -220,16 +220,50 @@ th { color: var(--doux); font-weight: 600; position: sticky; top: 0; background:
 
 /* ---------- Mise en page ---------- */
 main { display: grid; gap: var(--ecart); }
-#carte-circulaire, #carte-journal { display: none; }
-main.circulaire > .carte, main.journal > .carte { display: none; }
-main.circulaire > #carte-circulaire, main.journal > #carte-journal { display: flex; }
+#carte-circulaire, #carte-journal, #carte-repartition { display: none; }
+main.circulaire > .carte, main.journal > .carte, main.repartition > .carte { display: none; }
+main.circulaire > #carte-circulaire, main.journal > #carte-journal, main.repartition > #carte-repartition { display: flex; }
 #carte-journal .tableau { display: block; height: 420px; }
 #carte-journal .zone-graphique { height: 200px; flex: 0 0 auto; margin-bottom: 6px; }
-#carte-journal input[type="date"] {
+#carte-journal input[type="date"], #carte-repartition input[type="date"] {
   font: inherit; font-size: .8rem; min-height: 28px; padding: 2px 6px; border-radius: 7px;
   border: 1px solid var(--trait); background: var(--field); color: var(--field-text);
 }
-#carte-journal .bascule:disabled { opacity: .4; cursor: default; }
+#carte-journal .bascule:disabled, #carte-repartition .bascule:disabled { opacity: .4; cursor: default; }
+#carte-repartition select {
+  font: inherit; font-size: .8rem; min-height: 28px; padding: 2px 6px; border-radius: 7px;
+  border: 1px solid var(--trait); background: var(--field); color: var(--field-text);
+}
+.repartition-corps { display: grid; gap: 12px; flex: 1 1 auto; min-height: 0; }
+#g-repartition { height: min(94vw, 460px); }
+.repartition-cote { display: grid; align-content: start; gap: 8px; min-height: 0; overflow: auto; }
+.anneaux-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.anneau-ligne {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; font-size: .85rem;
+  padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--panel-fg); cursor: pointer;
+}
+.anneau-ligne:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-fg) 8%, transparent); }
+.anneau-ligne:disabled { cursor: default; }
+.anneau-ligne-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pastille-part { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+#anneaux-fil .lien { font: inherit; padding: 0; border: 0; background: none; color: var(--panel-link); cursor: pointer; text-decoration: underline; }
+.anneaux .anneau-part { stroke: var(--panel); stroke-width: 1; }
+.anneaux .anneau-part.cliquable { cursor: pointer; }
+.anneaux .anneau-part:hover { filter: brightness(1.15); }
+.anneau-theme { fill: var(--chart-line); background: var(--chart-line); }
+.anneau-non-attribue { fill: var(--doux); background: var(--doux); opacity: .55; }
+.anneau-reste { fill: var(--trait); background: var(--trait); }
+.anneau-texte {
+  font-size: 11px; fill: var(--panel-fg); pointer-events: none;
+  paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round;
+}
+.anneau-centre { fill: transparent; }
+.anneau-centre.cliquable { cursor: pointer; }
+.anneau-centre.cliquable:hover { fill: color-mix(in srgb, var(--panel-fg) 6%, transparent); }
+.anneau-centre-titre { font-size: 12px; fill: var(--doux); }
+.anneau-centre-valeur { font-size: 18px; font-weight: 700; fill: var(--panel-fg); }
+.anneau-centre-note { font-size: 11px; fill: var(--doux); }
+@media (min-width: 700px) { .repartition-corps { grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); } }
 #tab-journal tr { cursor: default; }
 #tab-journal tr.en-cours td:first-child::after { content: " (en cours)"; color: var(--doux); }
 .graphique .evenement.serie rect.serie-ligne { opacity: .55; }
@@ -277,6 +311,16 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
   #carte-journal .zone-graphique { height: auto; flex: 0 0 34%; }
   #carte-journal .tableau { height: auto; flex: 1 1 auto; }
   main.circulaire #g-circulaire { height: auto; }
+
+  main.repartition {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "t" "r";
+  }
+  main.repartition > .tuiles { grid-area: t; grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
+  main.repartition > .tuiles .tuile.principale { grid-column: auto; }
+  main.repartition > #carte-repartition { grid-area: r; }
+  #g-repartition { height: auto; min-height: 0; }
 }
 
 /* Écrans peu hauts : tuiles plus compactes */
@@ -328,7 +372,7 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .couleurs input:checked + .echantillon { outline: 2px solid var(--panel-fg); outline-offset: 2px; }
 .couleurs input:focus-visible + .echantillon { outline: 2px dashed var(--panel-fg); outline-offset: 2px; }
 .couleurs input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--trait); border-radius: 6px; background: none; cursor: pointer; }
-.pastille { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .4em; vertical-align: baseline; flex: none; }
+.pastille-appareil { display: inline-block; width: .7em; height: .7em; border-radius: 50%; margin-right: .4em; vertical-align: baseline; flex: none; }
 .appareil summary .nom { display: inline-flex; align-items: center; }
 
 /* Nom du logement à côté du nom de l'application */
