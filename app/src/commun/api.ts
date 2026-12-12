@@ -35,8 +35,23 @@ export interface EtatCapteur {
   lignesOk: number | null;
 }
 
+/** Profil du logement (Réglages → Logement). */
+export interface Logement {
+  nom: string;                                  // '' = aucun nom affiché
+  prix: Prix;
+  seuils: { attention: number; alerte: number };  // VA
+}
+
+/** Réponse de GET /api/logement : valeurs utilisées et valeurs par défaut (fichier .env). */
+export interface ReglagesLogement {
+  valeurs: Logement;
+  defauts: Logement;
+  personnalise: boolean;   // false = valeurs par défaut
+}
+
 export interface Direct {
   maintenant: number;
+  logement: string;   // nom du logement, '' si aucun
   mesure: Mesure | null;
   capteur: EtatCapteur;
   isousc: number | null;

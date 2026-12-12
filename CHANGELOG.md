@@ -2,6 +2,14 @@
 
 ## [Non publié]
 
+## [0.10.0] - 2026-12-12
+
+### Ajouté
+- Profil du logement (Réglages → Logement) : nom affiché dans l'en-tête et l'onglet du navigateur, prix HP / HC, abonnement mensuel et seuils de puissance, enregistrés dans la base ; les valeurs du `.env` servent par défaut.
+
+### Modifié
+- Application renommée Lin-Kycout (pages, manifeste, paquet, image Docker `lin-kycout`).
+
 ## [0.9.0] - 2026-12-12
 
 ### Ajouté
@@ -79,7 +87,7 @@
 - Bouton « Tableau » pour afficher les valeurs à la place du graphique.
 
 ### Modifié
-- Nom corrigé : Linky La Musse.
+- Nom de l'application corrigé.
 - Le tableau de bord complet tient sur une seule page d'ordinateur ; les graphiques s'adaptent à la taille de l'écran.
 - Port par défaut sur le NAS : 8095 (8080 est utilisé par ntfy).
 

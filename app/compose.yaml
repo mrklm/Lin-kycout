@@ -3,7 +3,7 @@
 services:
   linky:
     build: .
-    image: linky-la-musse
+    image: lin-kycout
     container_name: linky
     restart: unless-stopped
     env_file:

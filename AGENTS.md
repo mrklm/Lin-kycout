@@ -1,4 +1,4 @@
-# Linky La Musse — contexte du projet
+# Lin-Kycout — contexte du projet
 
 Ce fichier donne à un agent de code (ou à moi-même plus tard) tout le contexte nécessaire pour reprendre le projet.
 
@@ -68,6 +68,7 @@ Brochage du PC817 vu de dessus : point en haut à gauche = 1, puis **sens invers
 - Étiquettes reçues chez nous : `ADCO`, `OPTARIF` (HC..), `ISOUSC` (45), `HCHC`, `HCHP` (index en Wh), `PTEC` (HP.. / HC..), `IINST` (A), `IMAX` (90), `PAPP` (VA, puissance **apparente**), `HHPHC` (A), `MOTDETAT`.
 - Horaires HC annoncés par EDF (valables jusqu'au 31/12/2026) : **0 h 50 – 7 h 20 et 14 h 20 – 15 h 50**, soit 8 h par jour. Ils peuvent changer en 2027 (réforme des heures creuses d'Enedis) : l'application les relève elle-même, rien n'est écrit en dur.
 - Constat : **les heures creuses incluent un créneau l'après-midi** (PTEC = HC.. le 11/12 à 14 h 45, fin observée à 15 h 50). Le découpage complet est relevé automatiquement par l'application (`/api/plages`, infobulle de l'indicateur HP / HC).
+- Ne pas écrire le nom du domicile dans le dépôt : il se saisit dans l'application (Réglages → Logement, enregistré dans la base du NAS).
 - Ne pas publier la valeur `ADCO` (identifiant du compteur) dans un dépôt public.
 
 ## Firmware actuel

@@ -61,6 +61,10 @@ CREATE TABLE IF NOT EXISTS signatures (
   cree      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS signatures_appareil ON signatures (appareil);
+CREATE TABLE IF NOT EXISTS reglages (
+  cle    TEXT PRIMARY KEY,
+  valeur TEXT NOT NULL
+);
 `;
 
 /** Palette des versions 0.8.x, remplacée par le nuancier en familles. */
@@ -289,6 +293,19 @@ export class Base {
       if (String(e).includes('UNIQUE')) return null;
       throw e;
     }
+  }
+
+  // ---------- Réglages (clé → texte) ----------
+
+  reglage(cle: string): string | null {
+    const l = this.db.prepare('SELECT valeur FROM reglages WHERE cle = ?').get(cle);
+    return l ? String(l.valeur) : null;
+  }
+
+  /** Enregistre un réglage ; null le supprime. */
+  ecrireReglage(cle: string, valeur: string | null): void {
+    if (valeur === null) this.db.prepare('DELETE FROM reglages WHERE cle = ?').run(cle);
+    else this.db.prepare('INSERT INTO reglages (cle, valeur) VALUES (?, ?) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur').run(cle, valeur);
   }
 
   /** Supprime un appareil et ses signatures. */

@@ -15,7 +15,7 @@ const base = new Base(path.join(config.dossierDonnees, 'linky.db'), config.fusea
 const collecteur = new Collecteur(base, config.linkyUrl, config.intervalleMs);
 const serveur = creerServeur({ config, base, collecteur, version, demarrage: Date.now() });
 
-console.log(`Linky La Musse ${version}`);
+console.log(`Lin-Kycout ${version}`);
 console.log(`Capteur : ${config.linkyUrl}/json toutes les ${config.intervalleMs / 1000} s`);
 console.log(`Données : ${config.dossierDonnees}`);
 

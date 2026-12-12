@@ -1,6 +1,7 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
 import { construireAppareils, pastille } from './appareils.js';
+import { afficherNomLogement, construireLogement } from './logement.js';
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
 import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
@@ -74,6 +75,7 @@ let affichage: Affichage = lireAffichage();
 
 function majDirect(d: Direct): void {
   const premiersPrix = direct === null;
+  if (direct?.logement !== d.logement) afficherNomLogement(d.logement);
   direct = d;
   if (premiersPrix && jours.length) dessinerConso();   // l'historique est arrivé avant les prix
   const m = d.mesure;
@@ -149,7 +151,8 @@ function majDirect(d: Direct): void {
   texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC`
     + (abo > 0
       ? `, abonnement ${euros.format(abo)} par mois compris (${euros.format(abo * 12 / 365)} par jour).`
-      : ', abonnement non compris (réglage ABONNEMENT_MENSUEL du fichier .env).'));
+      : ', abonnement non compris.')
+    + ' Modifiables dans l’onglet Logement.');
 }
 
 /** Coût affiché dans une tuile : total, avec le détail énergie / abonnement en infobulle. */
@@ -718,6 +721,7 @@ construireReglages();
 construireChoixConso();
 construireJournal();
 construireAppareils();
+construireLogement();
 construirePeriode();
 construireEtiquette(() => void majJournal().catch(signalerErreur));
 appliquerAffichage();

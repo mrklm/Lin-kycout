@@ -1,4 +1,4 @@
-# Application Linky La Musse
+# Application Lin-Kycout
 
 Un seul conteneur Docker qui :
 
@@ -11,6 +11,8 @@ Aucune modification du firmware de l'ESP32 n'est nécessaire.
 ## Le tableau de bord
 
 La **roue crantée** en haut à droite ouvre les réglages : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés et diagnostic.
+
+L'onglet **Logement** des réglages contient le profil du logement : son **nom** (affiché à côté de « Lin-Kycout » dans l'en-tête et l'onglet du navigateur), les **prix** du contrat (HP, HC, abonnement mensuel) et les **seuils** de puissance (attention, alerte). Ce profil est enregistré dans la base de données du NAS : il ne figure ni dans le code ni dans le dépôt. Tant que rien n'y est enregistré, les valeurs du fichier `.env` s'appliquent ; le bouton « Valeurs par défaut » y revient.
 
 Deux affichages au choix :
 
@@ -28,7 +30,7 @@ Deux affichages au choix :
 
 Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
 
-Les coûts sont calculés avec les prix du fichier `.env`. Si `ABONNEMENT_MENSUEL` est renseigné, chaque jour reçoit sa part d'abonnement (mensuel × 12 / 365) : tuiles, projection, graphique et tableau donnent alors le coût réel (le détail énergie / abonnement apparaît en infobulle et dans le tableau). Le bouton **kWh / €** de la carte Consommation affiche les colonnes en énergie ou en euros (HC, HP, puis l'abonnement en gris). Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
+Les coûts sont calculés avec les prix de l'onglet **Logement** (à défaut, ceux du fichier `.env`). Si l'abonnement est renseigné, chaque jour reçoit sa part d'abonnement (mensuel × 12 / 365) : tuiles, projection, graphique et tableau donnent alors le coût réel (le détail énergie / abonnement apparaît en infobulle et dans le tableau). Le bouton **kWh / €** de la carte Consommation affiche les colonnes en énergie ou en euros (HC, HP, puis l'abonnement en gris). Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
 
 ## Installation sur le NAS (OpenMediaVault)
 
@@ -134,6 +136,7 @@ npm run check     # vérification des types TypeScript
 | `GET /api/evenements?jour=AAAA-MM-JJ` | journal des événements d'une journée |
 | `GET /api/energie` | énergie HP/HC par quart d'heure sur 24 h (vue circulaire) |
 | `GET /api/profil?jours=30` | puissance moyenne par heure de la journée |
+| `GET /api/logement` · `PUT` · `DELETE` | profil du logement (nom, prix, seuils) : lire, enregistrer, revenir aux valeurs du `.env` |
 | `GET /api/appareils` | appareils et leurs signatures |
 | `POST /api/appareils` | créer un appareil (`{ nom, categorie, plaque, couleur }`, couleur `#RRVVBB` ou `null`) |
 | `PUT /api/appareils/:id` · `DELETE /api/appareils/:id` | modifier ou supprimer un appareil (et ses signatures) |

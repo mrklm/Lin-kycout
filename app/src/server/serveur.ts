@@ -3,8 +3,9 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { Apprentissage, Direct, PlagesHc, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
+import type { Apprentissage, Direct, Logement, ReglagesLogement, PlagesHc, Energie, Etat, Jour, Journal, Plage, Profil, SeriePuissance } from '../commun/api.ts';
 import { deduirePlages } from './plages.ts';
+import { fusionnerLogement, lireLogement } from './logement.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
@@ -35,11 +36,32 @@ const PLAGES: Record<Plage, { duree: number; pas: number }> = {
 };
 
 export interface Contexte {
-  config: Config;
+  config: Config;   // prix et seuils : ceux du profil du logement (voir appliquerLogement)
   base: Base;
   collecteur: Collecteur;
   version: string;
   demarrage: number;
+  defautsLogement?: Logement;   // valeurs du .env, mémorisées au démarrage
+  nomLogement?: string;
+}
+
+const CLE_LOGEMENT = 'logement';
+
+/** Profil du logement en vigueur : enregistré dans la base, sinon valeurs du .env. */
+function logement(ctx: Contexte): ReglagesLogement {
+  ctx.defautsLogement ??= { nom: '', prix: { ...ctx.config.prix }, seuils: { ...ctx.config.seuils } };
+  const enregistre = ctx.base.reglage(CLE_LOGEMENT);
+  const valeurs = fusionnerLogement(ctx.defautsLogement, enregistre);
+  return { valeurs, defauts: ctx.defautsLogement, personnalise: valeurs !== ctx.defautsLogement };
+}
+
+/** Recopie le profil dans la configuration : tous les calculs utilisent ces prix et seuils. */
+function appliquerLogement(ctx: Contexte): ReglagesLogement {
+  const r = logement(ctx);
+  ctx.config.prix = { ...r.valeurs.prix };
+  ctx.config.seuils = { ...r.valeurs.seuils };
+  ctx.nomLogement = r.valeurs.nom;
+  return r;
 }
 
 function envoyerJson(res: ServerResponse, code: number, donnees: unknown): void {
@@ -102,6 +124,7 @@ function direct(ctx: Contexte): Direct {
 
   return {
     maintenant,
+    logement: ctx.nomLogement ?? '',
     mesure: collecteur.derniere,
     capteur: collecteur.etat,
     isousc: collecteur.isousc,
@@ -241,8 +264,25 @@ async function apiAppareils(ctx: Contexte, req: IncomingMessage, url: URL, res: 
   throw new ErreurRequete(405, 'Méthode non permise');
 }
 
+/** GET : profil en vigueur ; PUT : l'enregistrer ; DELETE : revenir aux valeurs du .env. */
+async function apiLogement(ctx: Contexte, req: IncomingMessage, url: URL, res: ServerResponse): Promise<boolean> {
+  if (url.pathname !== '/api/logement') return false;
+  if (req.method === 'PUT') {
+    const l = lireLogement(await lireCorps(req));
+    if (typeof l === 'string') throw new ErreurRequete(400, l);
+    ctx.base.ecrireReglage(CLE_LOGEMENT, JSON.stringify(l));
+  } else if (req.method === 'DELETE') {
+    ctx.base.ecrireReglage(CLE_LOGEMENT, null);
+  } else if (req.method !== 'GET' && req.method !== 'HEAD') {
+    throw new ErreurRequete(405, 'Méthode non permise');
+  }
+  envoyerJson(res, 200, appliquerLogement(ctx));
+  return true;
+}
+
 async function api(ctx: Contexte, req: IncomingMessage, url: URL, res: ServerResponse): Promise<void> {
   try {
+    if (await apiLogement(ctx, req, url, res)) return;
     if (await apiAppareils(ctx, req, url, res)) return;
   } catch (e) {
     if (e instanceof ErreurRequete) return envoyerJson(res, e.code, { erreur: e.message });
@@ -326,6 +366,7 @@ async function fichier(url: URL, res: ServerResponse): Promise<void> {
 }
 
 export function creerServeur(ctx: Contexte): Server {
+  appliquerLogement(ctx);
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const estApi = url.pathname.startsWith('/api/');
