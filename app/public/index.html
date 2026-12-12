@@ -36,6 +36,37 @@
     </div>
     <p class="petit">Lin-Kycout suit la consommation électrique en temps réel. Un ESP32 lit la prise TIC du compteur Linky ; le serveur l'interroge toutes les 5 s, enregistre chaque mesure et calcule les bilans. La puissance est <strong>apparente</strong> (VA) ; l'énergie (kWh) vient des index du compteur ; les coûts utilisent les prix de l'onglet Logement.</p>
 
+    <details>
+      <summary>Notions d'électricité</summary>
+      <p class="petit">Une image simple : l'électricité est comme l'eau dans un tuyau. La <strong>puissance</strong> est le débit à un instant donné ; l'<strong>énergie</strong> est la quantité d'eau écoulée. C'est l'énergie que l'on paie.</p>
+      <dl class="aide-notions">
+        <dt>W, kW (watt, kilowatt)</dt>
+        <dd>La puissance : ce qu'un appareil consomme à un instant donné. Une ampoule LED : 8 W ; une bouilloire : 2 000 W, soit 2 kW. 1 kW = 1 000 W.</dd>
+        <dt>Wh, kWh (wattheure, kilowattheure)</dt>
+        <dd>L'énergie : puissance × durée. Une bouilloire de 2 000 W qui chauffe 3 minutes consomme 2 000 × 3/60 = 100 Wh. 1 kWh = 1 000 Wh, c'est l'unité de la facture (prix du kWh : onglet Logement des réglages).</dd>
+        <dt>VA, kVA (voltampère)</dt>
+        <dd>La puissance <em>apparente</em>, celle que le compteur Linky transmet en direct. Pour un appareil qui chauffe (radiateur, four, bouilloire), VA et W sont égaux. Pour un moteur ou un appareil électronique (frigo, box, télévision), les VA sont un peu plus élevés que les W : une partie du courant fait des allers-retours sans être consommée. C'est pourquoi les puissances affichées ici sont en VA.</dd>
+        <dt>V (volt)</dt>
+        <dd>La tension du réseau, environ 230 V à la prise. Elle varie peu.</dd>
+        <dt>A (ampère)</dt>
+        <dd>L'intensité, c'est-à-dire la quantité de courant. Puissance ≈ tension × intensité : 10 A sous 230 V font environ 2 300 VA.</dd>
+        <dt>Puissance souscrite (kVA)</dt>
+        <dd>Le maximum autorisé par l'abonnement, par exemple 9 kVA (soit 45 A). Si tous les appareils allumés ensemble dépassent cette limite, le courant est coupé : il faut alors éteindre un appareil et réarmer le disjoncteur. Les seuils d'attention et d'alerte préviennent avant.</dd>
+        <dt>HP / HC (heures pleines, heures creuses)</dt>
+        <dd>Avec l'option heures creuses, le kWh coûte moins cher pendant 8 h par jour, fixées par Enedis (la nuit et parfois l'après-midi). Faire tourner chauffe-eau, lave-linge ou lave-vaisselle en heures creuses réduit la facture.</dd>
+        <dt>Abonnement</dt>
+        <dd>Montant fixe payé chaque mois, quelle que soit la consommation ; il dépend de la puissance souscrite.</dd>
+        <dt>Index</dt>
+        <dd>Les compteurs du Linky, qui ne font qu'augmenter, un pour les heures pleines et un pour les heures creuses (en Wh). La consommation d'une période est la différence entre deux relevés d'index.</dd>
+        <dt>Talon</dt>
+        <dd>La puissance consommée en permanence, même quand « rien ne tourne » : box, réfrigérateur, veilles, VMC… Mesurée la nuit, entre 1 h et 5 h. Baisser le talon de 100 VA économise près de 900 kWh par an.</dd>
+        <dt>Marche</dt>
+        <dd>Saut brusque de la puissance totale quand un appareil s'allume (marche montante) ou s'éteint (marche descendante). C'est ainsi que le journal repère les appareils.</dd>
+        <dt>TIC (télé-information client)</dt>
+        <dd>La sortie du compteur Linky (bornes I1 et I2) qui envoie en continu la puissance, les index et la période tarifaire. Le capteur ESP32 la lit.</dd>
+      </dl>
+    </details>
+
     <details open>
       <summary>Couleurs</summary>
       <ul class="aide-legende">

@@ -16,7 +16,7 @@ Les captures ci-dessous sont faites avec des données de démonstration.
 
 En haut à droite :
 - le badge du capteur (« En direct » quand l'ESP32 répond) ;
-- le bouton **?**, qui ouvre l'aide : principe, couleurs, lecture de chaque graphique (les légendes y sont regroupées) ;
+- le bouton **?**, qui ouvre l'aide : principe, notions d'électricité (W, Wh, VA, puissance souscrite, HP / HC…), couleurs, lecture de chaque graphique (les légendes y sont regroupées) ;
 - la **roue crantée**, qui ouvre les réglages.
 
 À côté du titre, l'indicateur **HP ● | ● HC** allume la période en cours. Survolez-le (ou touchez-le) pour voir les horaires des heures creuses, déduits des changements de période envoyés par le compteur (PTEC) sur les 14 derniers jours, à la minute près ; « … » signale une borne pas encore observée. Rien n'est écrit en dur : si Enedis change vos horaires, l'affichage suit.

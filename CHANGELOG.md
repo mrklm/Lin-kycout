@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.16.0] - 2026-12-13
+
+### Ajouté
+- Aide : section « Notions d'électricité » (W, Wh, VA, V, A, puissance souscrite, HP / HC, abonnement, index, talon, marche, TIC), expliquées simplement.
+
 ### Documentation
 - AGENTS.md : horaires HC (0 h 50 – 7 h 20 et 14 h 20 – 15 h 50) confirmés par le compteur le 12/12/2026.
 
