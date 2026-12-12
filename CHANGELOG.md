@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Documentation
+- README : capture de la vue circulaire en plein écran en première image.
+
 ## [0.14.0] - 2026-12-12
 
 ### Ajouté

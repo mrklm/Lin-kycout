@@ -12,6 +12,8 @@ Aucune modification du firmware de l'ESP32 n'est nécessaire.
 
 Les captures ci-dessous sont faites avec des données de démonstration.
 
+![Vue circulaire en plein écran : les 24 dernières heures](public/captures/circulaire-plein-ecran.png)
+
 En haut à droite :
 - le badge du capteur (« En direct » quand l'ESP32 répond) ;
 - le bouton **?**, qui ouvre l'aide : principe, couleurs, lecture de chaque graphique (les légendes y sont regroupées) ;
