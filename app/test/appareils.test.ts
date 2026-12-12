@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Evenement, NouvelleSignature } from '../src/commun/api.ts';
+import { rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { couleurLibre, PALETTE_APPAREILS, type Evenement, type NouvelleSignature } from '../src/commun/api.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from '../src/server/appareils.ts';
 import { Base } from '../src/server/base.ts';
 
@@ -9,8 +13,11 @@ const signature: NouvelleSignature = { debut: T0, fin: T0 + 2 * MIN, puissance: 
 
 test('fiche : nom nettoyé, catégorie et plaque vérifiées', () => {
   assert.deepEqual(lireFiche({ nom: '  Bouilloire   cuisine ', categorie: 'cuisine' }),
-    { nom: 'Bouilloire cuisine', categorie: 'cuisine', plaque: null });
-  assert.deepEqual(lireFiche({ nom: 'Four', categorie: 'cuisine', plaque: 3000 }), { nom: 'Four', categorie: 'cuisine', plaque: 3000 });
+    { nom: 'Bouilloire cuisine', categorie: 'cuisine', plaque: null, couleur: null });
+  assert.deepEqual(lireFiche({ nom: 'Four', categorie: 'cuisine', plaque: 3000, couleur: '#e69f00' }),
+    { nom: 'Four', categorie: 'cuisine', plaque: 3000, couleur: '#E69F00' });
+  assert.equal(typeof lireFiche({ nom: 'Four', categorie: 'cuisine', couleur: 'rouge' }), 'string');
+  assert.equal(typeof lireFiche({ nom: 'Four', categorie: 'cuisine', couleur: '#FFF' }), 'string');
   assert.equal(typeof lireFiche({ nom: ' ', categorie: 'cuisine' }), 'string');
   assert.equal(typeof lireFiche({ nom: 'x'.repeat(41), categorie: 'cuisine' }), 'string');
   assert.equal(typeof lireFiche({ nom: 'Four', categorie: 'garage' }), 'string');
@@ -92,7 +99,7 @@ test('étiquettes : signature au même instant et de puissance proche, utilisée
   const ev = (debut: number, puissance: number): Evenement =>
     ({ debut, fin: debut + MIN, puissance, duree: MIN, cycles: 1, energie: 30, enCours: false });
   const sig = (id: number, debut: number, puissance: number, nom: string) =>
-    ({ ...signature, id, appareil: id * 10, debut, puissance, cree: T0, nom });
+    ({ ...signature, id, appareil: id * 10, debut, puissance, cree: T0, nom, couleur: null });
   const evs = [ev(T0, 2100), ev(T0 + 10 * MIN, 1200), ev(T0 + 20 * MIN, 1200), ev(T0 + 30 * MIN, 500)];
   const sigs = [
     sig(1, T0 + 5_000, 2150, 'Bouilloire'),        // 5 s d'écart : reconnue
@@ -101,7 +108,7 @@ test('étiquettes : signature au même instant et de puissance proche, utilisée
   ];
   const r = etiqueter(evs, sigs);
   assert.deepEqual(r.map(e => e.etiquette?.nom ?? null), ['Bouilloire', 'Radiateur', null, null]);
-  assert.deepEqual(r[0].etiquette, { appareil: 10, nom: 'Bouilloire', signature: 1 });
+  assert.deepEqual(r[0].etiquette, { appareil: 10, nom: 'Bouilloire', couleur: null, signature: 1 });
   assert.equal(evs[0].etiquette, undefined);   // les événements d'origine ne sont pas modifiés
 });
 
@@ -113,6 +120,33 @@ test('base : signatures d’une période avec le nom de l’appareil', () => {
   const r = base.signaturesEntre(T0 - MIN, T0 + 3_600_000);
   assert.equal(r.length, 1);
   assert.equal(r[0].nom, 'Lave-linge');
+  assert.equal(r[0].couleur, null);
+  base.modifierAppareil(id, { nom: 'Lave-linge', categorie: 'lavage', plaque: null, couleur: '#009E73' });
+  assert.equal(base.appareil(id)?.couleur, '#009E73');
+  assert.equal(base.signaturesEntre(T0 - MIN, T0 + 3_600_000)[0].couleur, '#009E73');
   assert.equal(r[0].source, 'journal');
   base.fermer();
+});
+
+test('couleur libre : la première de la palette non prise', () => {
+  assert.equal(couleurLibre([]), PALETTE_APPAREILS[0]);
+  assert.equal(couleurLibre([PALETTE_APPAREILS[0].toLowerCase(), null]), PALETTE_APPAREILS[1]);
+  assert.ok(PALETTE_APPAREILS.includes(couleurLibre([...PALETTE_APPAREILS]) as typeof PALETTE_APPAREILS[number]));
+});
+
+test('base : ancienne base sans colonne couleur, migrée à l’ouverture', () => {
+  const chemin = join(tmpdir(), `linky-migration-${process.pid}.db`);
+  const db = new DatabaseSync(chemin);
+  db.exec('CREATE TABLE appareils (id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE COLLATE NOCASE, categorie TEXT NOT NULL, plaque INTEGER, cree INTEGER NOT NULL)');
+  db.exec(`INSERT INTO appareils (nom, categorie, plaque, cree) VALUES ('Four', 'cuisine', NULL, ${T0})`);
+  db.close();
+  try {
+    const base = new Base(chemin, 'Europe/Paris');
+    assert.equal(base.appareils()[0].couleur, null);
+    base.creerAppareil({ nom: 'Bouilloire', categorie: 'cuisine', plaque: null, couleur: '#56B4E9' });
+    assert.equal(base.appareils()[0].couleur, '#56B4E9');
+    base.fermer();
+  } finally {
+    for (const s of ['', '-wal', '-shm']) rmSync(chemin + s, { force: true });
+  }
 });

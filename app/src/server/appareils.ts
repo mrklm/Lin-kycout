@@ -20,7 +20,9 @@ export function lireFiche(v: unknown): FicheAppareil | string {
   if (!CATEGORIES.includes(v.categorie as Categorie)) return 'Catégorie inconnue';
   const plaque = v.plaque ?? null;
   if (plaque !== null && !entier(plaque, 1, PUISSANCE_MAX)) return `Puissance de plaque invalide (1 à ${PUISSANCE_MAX} W)`;
-  return { nom, categorie: v.categorie as Categorie, plaque };
+  const couleur = v.couleur ?? null;
+  if (couleur !== null && !(typeof couleur === 'string' && /^#[0-9a-f]{6}$/i.test(couleur))) return 'Couleur invalide (#RRVVBB attendu)';
+  return { nom, categorie: v.categorie as Categorie, plaque, couleur: couleur?.toUpperCase() ?? null };
 }
 
 export function lireSignature(v: unknown): NouvelleSignature | string {
@@ -57,7 +59,7 @@ export function evenementsApprentissage(points: PointBrut[], de: number, mainten
  * Attribue à chaque événement l'appareil d'une signature enregistrée au même instant
  * (début à 30 s près, puissance comparable). Une signature ne sert qu'une fois.
  */
-export function etiqueter(evenements: Evenement[], signatures: (Signature & { nom: string })[]): Evenement[] {
+export function etiqueter(evenements: Evenement[], signatures: (Signature & { nom: string; couleur: string | null })[]): Evenement[] {
   const libres = [...signatures];
   return evenements.map(e => {
     let meilleure = -1, ecart = Infinity;
@@ -68,6 +70,6 @@ export function etiqueter(evenements: Evenement[], signatures: (Signature & { no
     });
     if (meilleure < 0) return e;
     const [s] = libres.splice(meilleure, 1);
-    return { ...e, etiquette: { appareil: s.appareil, nom: s.nom, signature: s.id } };
+    return { ...e, etiquette: { appareil: s.appareil, nom: s.nom, couleur: s.couleur ?? null, signature: s.id } };
   });
 }

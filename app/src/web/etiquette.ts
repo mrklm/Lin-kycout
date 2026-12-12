@@ -1,12 +1,13 @@
 // Fenêtre « C'est quoi ? » du journal : attribuer un événement à un appareil
 // (enregistré comme signature de l'appareil), en créer un au passage, ou retirer l'attribution.
 
-import { CATEGORIES, NOMS_CATEGORIES, type Appareil, type Categorie, type Evenement, type NouvelleSignature } from '../commun/api.js';
-import { appeler } from './appareils.js';
+import { CATEGORIES, NOMS_CATEGORIES, couleurLibre, type Appareil, type Categorie, type Evenement, type NouvelleSignature } from '../commun/api.js';
+import { appeler, pastille } from './appareils.js';
 
 const NOUVEAU = 'nouveau';
 
 let courant: Evenement | null = null;
+let couleursPrises: (string | null)[] = [];
 let apresChangement: () => void = () => {};
 
 function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -27,7 +28,8 @@ export async function ouvrirEtiquette(e: Evenement, description: string): Promis
   $('etiquette-valider').hidden = !!etiquette;
   $('t-etiquette').textContent = etiquette ? 'Événement attribué' : 'C’est quoi ?';
   if (etiquette) {
-    $('etiquette-nom').textContent = etiquette.nom;
+    const nom = $('etiquette-nom');
+    nom.replaceChildren(...(etiquette.couleur ? [pastille(etiquette.couleur)] : []), etiquette.nom);
     dialogue.showModal();
     return;
   }
@@ -37,6 +39,7 @@ export async function ouvrirEtiquette(e: Evenement, description: string): Promis
   let appareils: Appareil[] = [];
   try {
     appareils = await appeler<Appareil[]>('/api/appareils');
+    couleursPrises = appareils.map(a => a.couleur);
   } catch (err) {
     $('etiquette-erreur').textContent = (err as Error).message;
   }
@@ -77,6 +80,7 @@ async function valider(): Promise<void> {
       nom: $<HTMLInputElement>('etiquette-nom-nouveau').value,
       categorie: $<HTMLSelectElement>('etiquette-categorie').value as Categorie,
       plaque: null,
+      couleur: couleurLibre(couleursPrises),   // modifiable ensuite dans Réglages > Appareils
     });
     id = String(a.id);
   }

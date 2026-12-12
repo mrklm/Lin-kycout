@@ -2,6 +2,13 @@
 
 ## [Non publié]
 
+## [0.8.0] - 2026-12-12
+
+### Ajouté
+- Couleur par appareil : choix dans la fiche (couleur du thème, palette de 12 ou couleur libre) ; pastille devant le nom dans la liste, le journal et la fenêtre « C'est quoi ? », trait coloré sur la frise.
+- Un nouvel appareil reçoit une couleur de la palette encore libre (y compris s'il est créé depuis le journal).
+- Base : colonne `couleur` ajoutée automatiquement aux bases existantes.
+
 ### Documentation
 - README : montage électronique (matériel, câblage du PC817C, brochage), firmware ESP32 (IDE, Wi-Fi, téléversement, OTA) et vérifications de mise en service.
 

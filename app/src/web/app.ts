@@ -1,6 +1,6 @@
 // Tableau de bord : interroge l'API du serveur et met la page à jour.
 
-import { construireAppareils } from './appareils.js';
+import { construireAppareils, pastille } from './appareils.js';
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
 import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
@@ -600,7 +600,8 @@ function dessinerJournal(): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = e.etiquette ? 'quoi bascule appareil-nom' : 'quoi bascule';
-    b.textContent = e.etiquette ? e.etiquette.nom : 'C’est quoi ?';
+    if (e.etiquette?.couleur) b.replaceChildren(pastille(e.etiquette.couleur), e.etiquette.nom);
+    else b.textContent = e.etiquette ? e.etiquette.nom : 'C’est quoi ?';
     b.setAttribute('aria-label', e.etiquette
       ? `${e.etiquette.nom} : modifier l’attribution de l’événement de ${fHeure.format(e.debut)}`
       : `Attribuer l’événement de ${fHeure.format(e.debut)} à un appareil`);

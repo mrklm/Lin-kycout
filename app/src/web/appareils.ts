@@ -4,7 +4,7 @@
 // comme signature de l'appareil.
 
 import {
-  CATEGORIES, NOMS_CATEGORIES,
+  CATEGORIES, NOMS_CATEGORIES, PALETTE_APPAREILS, couleurLibre,
   type Appareil, type Apprentissage, type Categorie, type Evenement, type FicheAppareil, type NouvelleSignature,
 } from '../commun/api.js';
 
@@ -73,7 +73,9 @@ function dessinerListe(): void {
     const d = creer('details', { className: 'appareil', open: ouverts.has(String(a.id)) }, liste);
     d.dataset.id = String(a.id);
     const s = creer('summary', {}, d);
-    creer('span', { textContent: a.nom }, s);
+    const nom = creer('span', { className: 'nom' }, s);
+    if (a.couleur) nom.append(pastille(a.couleur));
+    nom.append(a.nom);
     creer('span', { className: 'doux petit', textContent: resume(a) }, s);
 
     const corps = creer('div', { className: 'corps' }, d);
@@ -118,7 +120,52 @@ async function supprimerAppareil(a: Appareil): Promise<void> {
   await charger();
 }
 
+/** Petit rond de la couleur d'un appareil, placé devant son nom. */
+export function pastille(couleur: string): HTMLSpanElement {
+  const p = creer('span', { className: 'pastille' });
+  p.style.background = couleur;
+  p.setAttribute('aria-hidden', 'true');
+  return p;
+}
+
 // ---------- Fiche (création / modification) ----------
+
+const PERSO = 'perso';
+
+/** Sélecteur : couleur du thème, palette, ou couleur libre (nuancier du système). */
+function construireCouleurs(): void {
+  const champ = $<HTMLFieldSetElement>('fiche-couleurs');
+  const choix = (valeur: string, titre: string, couleur: string | null) => {
+    const l = creer('label', { title: titre }, champ);
+    creer('input', { type: 'radio', name: 'couleur', value: valeur }, l).setAttribute('aria-label', titre);
+    const e = creer('span', { className: couleur ? 'echantillon' : 'echantillon theme' }, l);
+    if (couleur) e.style.background = couleur;
+    return l;
+  };
+  choix('', 'Couleur du thème', null);
+  PALETTE_APPAREILS.forEach((c, i) => choix(c, `Couleur ${i + 1}`, c));
+  const l = creer('label', { title: 'Autre couleur' }, champ);
+  const r = creer('input', { type: 'radio', name: 'couleur', value: PERSO }, l);
+  r.setAttribute('aria-label', 'Autre couleur');
+  const libre = creer('input', { type: 'color', id: 'fiche-couleur-libre', value: '#888888' }, l);
+  libre.setAttribute('aria-label', 'Choisir une autre couleur');
+  libre.addEventListener('input', () => { r.checked = true; });
+}
+
+function choisirCouleur(couleur: string | null): void {
+  const radios = [...document.querySelectorAll<HTMLInputElement>('#fiche-couleurs input[type="radio"]')];
+  const c = couleur?.toUpperCase() ?? '';
+  const r = radios.find(x => x.value === c);
+  if (r) { r.checked = true; return; }
+  $<HTMLInputElement>('fiche-couleur-libre').value = c.toLowerCase();
+  radios.find(x => x.value === PERSO)!.checked = true;
+}
+
+function couleurChoisie(): string | null {
+  const r = document.querySelector<HTMLInputElement>('#fiche-couleurs input[type="radio"]:checked');
+  if (!r || r.value === '') return null;
+  return r.value === PERSO ? $<HTMLInputElement>('fiche-couleur-libre').value.toUpperCase() : r.value;
+}
 
 function ouvrirFiche(a: Appareil | null): void {
   enEdition = a?.id ?? null;
@@ -126,6 +173,8 @@ function ouvrirFiche(a: Appareil | null): void {
   $<HTMLInputElement>('fiche-nom').value = a?.nom ?? '';
   $<HTMLSelectElement>('fiche-categorie').value = a?.categorie ?? 'autre';
   $<HTMLInputElement>('fiche-plaque').value = a?.plaque === null || a === null ? '' : String(a.plaque);
+  // Nouvel appareil : une couleur de la palette pas encore utilisée
+  choisirCouleur(a ? a.couleur : couleurLibre(appareils.map(x => x.couleur)));
   $('fiche-erreur').textContent = '';
   f.hidden = false;
   $('fiche-nom').focus();
@@ -143,6 +192,7 @@ async function enregistrerFiche(ev: SubmitEvent): Promise<void> {
     nom: $<HTMLInputElement>('fiche-nom').value,
     categorie: $<HTMLSelectElement>('fiche-categorie').value as Categorie,
     plaque: plaque === '' ? null : Number(plaque),
+    couleur: couleurChoisie(),
   };
   try {
     const a = enEdition === null
@@ -299,6 +349,7 @@ export function construireAppareils(): void {
   construireOnglets();
   const categories = $<HTMLSelectElement>('fiche-categorie');
   for (const c of CATEGORIES) creer('option', { value: c, textContent: NOMS_CATEGORIES[c] }, categories);
+  construireCouleurs();
   $('app-nouveau').addEventListener('click', () => ouvrirFiche(null));
   $('fiche-annuler').addEventListener('click', fermerFiche);
   $<HTMLFormElement>('fiche-appareil').addEventListener('submit', ev => void enregistrerFiche(ev));

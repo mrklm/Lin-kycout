@@ -1,5 +1,5 @@
 // Vue « Journal des événements » : frise de la journée et liste des appareils repérés.
-// Couleurs : uniquement celles du thème (classes CSS).
+// Couleurs : celles du thème (classes CSS), sauf pour un appareil qui a sa propre couleur.
 
 import type { Evenement, Journal } from '../commun/api.js';
 import { afficherInfo, el, masquerInfo } from './graphiques.js';
@@ -65,7 +65,8 @@ export function dessinerFrise(
   for (const e of evenements) {
     const x1 = x(e.debut), x2 = Math.max(x1 + 3, x(Math.min(e.fin, j.fin)));
     const g = el('g', { class: e.cycles > 1 ? 'evenement serie' : 'evenement' }, svg);
-    el('rect', { x: x1, y: y(e.puissance) - 3, width: x2 - x1, height: 6, rx: 3, class: 'serie-ligne' }, g);
+    const trait = el('rect', { x: x1, y: y(e.puissance) - 3, width: x2 - x1, height: 6, rx: 3, class: 'serie-ligne' }, g);
+    if (e.etiquette?.couleur) trait.style.fill = e.etiquette.couleur;
     const cible = el('rect', { x: x1 - 4, y: y(e.puissance) - 9, width: x2 - x1 + 8, height: 18, class: 'zone-survol' }, g);
     const survol = (ev: PointerEvent) => afficherInfo(infosEvenement(e, f), ev.clientX, ev.clientY);
     cible.addEventListener('pointermove', survol);

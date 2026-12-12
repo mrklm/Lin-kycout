@@ -88,6 +88,7 @@ export interface Evenement {
 export interface Etiquette {
   appareil: number;
   nom: string;
+  couleur: string | null;   // #RRGGBB choisie pour l'appareil, null = couleur du thème
   signature: number;
 }
 
@@ -163,6 +164,7 @@ export interface Appareil {
   nom: string;
   categorie: Categorie;
   plaque: number | null;      // puissance indiquée sur la plaque (W), facultative
+  couleur: string | null;     // #RRGGBB, null = couleur du thème
   cree: number;
   signatures: Signature[];    // de la plus récente à la plus ancienne
   puissance: number | null;   // VA, médiane des signatures
@@ -174,6 +176,19 @@ export interface FicheAppareil {
   nom: string;
   categorie: Categorie;
   plaque: number | null;
+  couleur?: string | null;    // absente = couleur du thème
+}
+
+/** Couleurs proposées pour les appareils : lisibles sur fond clair comme sur fond sombre. */
+export const PALETTE_APPAREILS = [
+  '#E69F00', '#56B4E9', '#009E73', '#D55E00', '#CC79A7', '#0072B2',
+  '#F0C808', '#8E44AD', '#2ECC71', '#E74C3C', '#16A085', '#7F8C8D',
+] as const;
+
+/** Première couleur de la palette pas encore prise par un appareil. */
+export function couleurLibre(prises: (string | null)[]): string {
+  const p = new Set(prises.map(c => c?.toUpperCase()));
+  return PALETTE_APPAREILS.find(c => !p.has(c)) ?? PALETTE_APPAREILS[prises.length % PALETTE_APPAREILS.length];
 }
 
 /** Signature à enregistrer (un événement détecté). */

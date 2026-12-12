@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS appareils (
   nom       TEXT    NOT NULL UNIQUE COLLATE NOCASE,
   categorie TEXT    NOT NULL,
   plaque    INTEGER,
-  cree      INTEGER NOT NULL
+  cree      INTEGER NOT NULL,
+  couleur   TEXT
 );
 CREATE TABLE IF NOT EXISTS signatures (
   id        INTEGER PRIMARY KEY,
@@ -79,6 +80,9 @@ export class Base {
     this.db = new DatabaseSync(chemin);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
+    // Bases créées avant la 0.8.0 : ajout de la couleur des appareils
+    const colonnes = this.db.prepare('PRAGMA table_info(appareils)').all().map(c => String(c.name));
+    if (!colonnes.includes('couleur')) this.db.exec('ALTER TABLE appareils ADD COLUMN couleur TEXT');
     this.insererMesure = this.db.prepare(
       'INSERT OR IGNORE INTO mesures (ts, papp, iinst, hchc, hchp, ptec) VALUES (?, ?, ?, ?, ?, ?)');
     this.insererMinute = this.db.prepare(`
@@ -219,7 +223,8 @@ export class Base {
       const sig = signatures.get(id) ?? [];
       return {
         id, nom: String(l.nom), categorie: String(l.categorie) as Categorie,
-        plaque: l.plaque === null ? null : Number(l.plaque), cree: Number(l.cree),
+        plaque: l.plaque === null ? null : Number(l.plaque),
+        couleur: l.couleur === null || l.couleur === undefined ? null : String(l.couleur), cree: Number(l.cree),
         signatures: sig,
         puissance: mediane(sig.map(s => s.puissance)),
         duree: mediane(sig.map(s => s.duree)),
@@ -234,8 +239,8 @@ export class Base {
   /** Crée un appareil ; renvoie null si le nom est déjà pris. */
   creerAppareil(f: FicheAppareil): number | null {
     try {
-      const r = this.db.prepare('INSERT INTO appareils (nom, categorie, plaque, cree) VALUES (?, ?, ?, ?)')
-        .run(f.nom, f.categorie, f.plaque, Date.now());
+      const r = this.db.prepare('INSERT INTO appareils (nom, categorie, plaque, couleur, cree) VALUES (?, ?, ?, ?, ?)')
+        .run(f.nom, f.categorie, f.plaque, f.couleur ?? null, Date.now());
       return Number(r.lastInsertRowid);
     } catch (e) {
       if (String(e).includes('UNIQUE')) return null;
@@ -246,8 +251,8 @@ export class Base {
   /** Modifie un appareil ; false si absent, null si le nom est déjà pris. */
   modifierAppareil(id: number, f: FicheAppareil): boolean | null {
     try {
-      return Number(this.db.prepare('UPDATE appareils SET nom = ?, categorie = ?, plaque = ? WHERE id = ?')
-        .run(f.nom, f.categorie, f.plaque, id).changes) > 0;
+      return Number(this.db.prepare('UPDATE appareils SET nom = ?, categorie = ?, plaque = ?, couleur = ? WHERE id = ?')
+        .run(f.nom, f.categorie, f.plaque, f.couleur ?? null, id).changes) > 0;
     } catch (e) {
       if (String(e).includes('UNIQUE')) return null;
       throw e;
@@ -268,10 +273,10 @@ export class Base {
   }
 
   /** Signatures dont le début tombe entre `de` et `a`, avec le nom de leur appareil. */
-  signaturesEntre(de: number, a: number): (Signature & { nom: string })[] {
+  signaturesEntre(de: number, a: number): (Signature & { nom: string; couleur: string | null })[] {
     return this.db.prepare(`
-      SELECT s.*, a.nom FROM signatures s JOIN appareils a ON a.id = s.appareil
-      WHERE s.debut >= ? AND s.debut < ? ORDER BY s.debut`).all(de, a) as unknown as (Signature & { nom: string })[];
+      SELECT s.*, a.nom, a.couleur FROM signatures s JOIN appareils a ON a.id = s.appareil
+      WHERE s.debut >= ? AND s.debut < ? ORDER BY s.debut`).all(de, a) as unknown as (Signature & { nom: string; couleur: string | null })[];
   }
 
   supprimerSignature(id: number): boolean {
