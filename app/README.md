@@ -10,7 +10,7 @@ Aucune modification du firmware de l'ESP32 n'est nécessaire.
 
 ## Le tableau de bord
 
-La **roue crantée** en haut à droite ouvre les réglages : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés et diagnostic.
+Le bouton **?** en haut à droite ouvre l'aide : principe, couleurs, lecture de chaque graphique (les légendes y sont regroupées). La **roue crantée** à côté ouvre les réglages : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés et diagnostic.
 
 L'onglet **Logement** des réglages contient le profil du logement : son **nom** (affiché à côté de « Lin-Kycout » dans l'en-tête et l'onglet du navigateur), les **prix** du contrat (HP, HC, abonnement mensuel) et les **seuils** de puissance (attention, alerte). Ce profil est enregistré dans la base de données du NAS : il ne figure ni dans le code ni dans le dépôt. Tant que rien n'y est enregistré, les valeurs du fichier `.env` s'appliquent ; le bouton « Valeurs par défaut » y revient.
 

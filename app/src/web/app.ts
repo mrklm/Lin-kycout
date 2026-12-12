@@ -254,13 +254,6 @@ async function majEnergie(): Promise<void> {
 
 // ---------- Courbe de puissance ----------
 
-const SOUS_TITRES: Record<Plage, string> = {
-  '1h': 'Chaque mesure (toutes les quelques secondes)',
-  '6h': 'Moyenne par minute ; zone pâle : minimum et maximum',
-  '24h': 'Moyenne par 5 minutes ; zone pâle : minimum et maximum',
-  '7j': 'Moyenne par 30 minutes ; zone pâle : minimum et maximum',
-  '30j': 'Moyenne par 2 heures ; zone pâle : minimum et maximum',
-};
 
 function dessinerPuissance(): void {
   if (!serie) return;
@@ -281,7 +274,6 @@ function dessinerPuissance(): void {
       : [fJourHeure.format(p.t), `Moyenne : ${va(p.v)}`, `Min – max : ${nb0.format(p.min ?? p.v)} – ${va(p.max ?? p.v)}`],
     vide: 'Aucune mesure sur cette période. La collecte démarre dès que le capteur répond.',
   });
-  texte('puissance-sous-titre', SOUS_TITRES[s.plage]);
 }
 
 async function majPuissance(): Promise<void> {
@@ -339,13 +331,11 @@ function enTete(colonnes: string[]): HTMLTableRowElement {
 /** Carte « Consommation » : par jour, par mois ou par heure selon la liste déroulante. */
 function dessinerConso(): void {
   const zone = $('g-conso');
-  $('legende-conso').hidden = vueConso === 'heures';
   $('unite-conso').hidden = vueConso === 'heures';
 
   const prix = direct?.prix ?? { hp: 0, hc: 0, abonnementMensuel: 0 };
   const avecAbo = prix.abonnementMensuel > 0;
   const enEuros = uniteConso === 'euros';
-  $('legende-abo').hidden = !(enEuros && avecAbo);
 
   /** Segments d'une colonne (de bas en haut) : HC, HP, et l'abonnement en euros. */
   const valeurs = (c: Conso) => (enEuros ? [c.hc * prix.hc, c.hp * prix.hp, c.abonnement] : [c.hc, c.hp]);
@@ -359,7 +349,6 @@ function dessinerConso(): void {
     classes: ['serie-hc', 'serie-hp', 'serie-abo'],
     formatAxeV: enEuros ? (v: number) => `${eurosCourt.format(v)} €` : (v: number) => nb0.format(v),
   };
-  const unite = enEuros ? (avecAbo ? 'en € TTC, abonnement compris' : 'en € TTC (énergie seule)') : 'en kWh';
   /** Colonnes de coût du tableau : détail énergie / abonnement si l'abonnement est renseigné. */
   const tetesCout = avecAbo ? ['Énergie', 'Abonnement', 'Total €'] : ['Coût'];
   const cellulesCout = (c: Conso) => (avecAbo
@@ -367,7 +356,6 @@ function dessinerConso(): void {
     : [euros.format(c.cout)]);
 
   if (vueConso === 'jours') {
-    texte('conso-sous-titre', `30 derniers jours, ${unite} · pâle : incomplet`);
     dessinerColonnes(zone, {
       colonnes: jours.map(j => ({
         libelle: fJJMM.format(dateJour(j.jour)),
@@ -386,7 +374,6 @@ function dessinerConso(): void {
     ])));
     texte('note-conso', '* journée incomplète');
   } else if (vueConso === 'mois') {
-    texte('conso-sous-titre', `12 derniers mois, ${unite} · pâle : incomplet`);
     dessinerColonnes(zone, {
       colonnes: mois.map(m => ({
         libelle: fMoisCourt.format(dateMois(m.mois)),
@@ -405,7 +392,6 @@ function dessinerConso(): void {
     texte('note-conso', avecAbo ? '* mois incomplet · abonnement compté pour les jours mesurés' : '* mois incomplet');
   } else {
     const heures = profil?.heures ?? [];
-    texte('conso-sous-titre', `Puissance moyenne par heure de la journée, ${profil?.jours ?? 30} derniers jours, en VA`);
     dessinerColonnes(zone, {
       colonnes: heures.every(h => h === null) ? [] : heures.map((v, h) => ({
         libelle: `${h} h`,

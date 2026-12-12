@@ -22,11 +22,72 @@
     </div>
     <div class="etats">
       <span id="capteur" class="badge" aria-live="polite">Connexion…</span>
+      <button type="button" class="bouton-reglages bouton-aide" popovertarget="aide" aria-label="Aide" title="Aide">?</button>
       <button type="button" class="bouton-reglages" popovertarget="reglages" aria-label="Réglages" title="Réglages">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
   </header>
+
+  <div id="aide" class="panel reglages aide" popover aria-labelledby="t-aide">
+    <div class="reglages-tete">
+      <h2 id="t-aide">Aide</h2>
+      <button type="button" class="bascule" popovertarget="aide" popovertargetaction="hide">Fermer</button>
+    </div>
+    <p class="petit">Lin-Kycout suit la consommation électrique en temps réel. Un ESP32 lit la prise TIC du compteur Linky ; le serveur l'interroge toutes les 5 s, enregistre chaque mesure et calcule les bilans. La puissance est <strong>apparente</strong> (VA) ; l'énergie (kWh) vient des index du compteur ; les coûts utilisent les prix de l'onglet Logement.</p>
+
+    <details open>
+      <summary>Couleurs</summary>
+      <ul class="aide-legende">
+        <li><span class="pastille serie-hp"></span>Heures pleines (HP)</li>
+        <li><span class="pastille serie-hc"></span>Heures creuses (HC)</li>
+        <li><span class="pastille serie-abo"></span>Abonnement (affichage en €)</li>
+      </ul>
+      <p class="petit doux">Elles dérivent du thème choisi (Réglages → Général). Les appareils ont leur propre couleur (Réglages → Appareils).</p>
+    </details>
+
+    <details>
+      <summary>En-tête et tuiles</summary>
+      <ul class="petit">
+        <li><strong>HP ● | ● HC</strong> : la période en cours est allumée. Survolez-la (ou touchez-la) pour voir les horaires des heures creuses, relevés automatiquement.</li>
+        <li><strong>Badge du capteur</strong> : état de la liaison avec l'ESP32.</li>
+        <li><strong>Tuiles</strong> : puissance en direct (part de la puissance souscrite, signalée au-delà des seuils de l'onglet Logement), aujourd'hui, hier, mois en cours avec projection, talon de nuit. Le coût affiché comprend la part d'abonnement ; le détail apparaît au survol.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Tableau de bord complet</summary>
+      <ul class="petit">
+        <li><strong>Puissance apparente</strong> : la ligne est la moyenne, la zone pâle va du minimum au maximum. Pas de calcul : chaque mesure sur 1 h, la minute sur 6 h, 5 min sur 24 h, 30 min sur 7 j, 2 h sur 30 j. Les lignes horizontales sont les seuils d'attention et d'alerte.</li>
+        <li><strong>Consommation</strong> : par jour (30 jours), par mois (12 mois) ou par heure. Colonnes HC en bas, HP au-dessus, abonnement en haut en €. Une colonne pâle est incomplète (mesures manquantes). « Par heure » : puissance moyenne de chaque heure de la journée sur 30 jours, en VA. « Tableau » affiche les valeurs.</li>
+        <li><strong>Talon de nuit</strong> : puissance minimale entre 1 h et 5 h (box, NAS, frigo, veilles…), jour par jour.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Vue circulaire</summary>
+      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour.</p>
+    </details>
+
+    <details>
+      <summary>Répartition par appareil</summary>
+      <p class="petit">Du centre vers l'extérieur : énergie de la période, catégories, appareils, puis chaque utilisation (1 jour) ou chaque jour (7 ou 30 jours). « Non attribués » : événements détectés mais pas encore attribués, rangés par tranche de puissance. « Talon et petits appareils » : le reste de la consommation mesurée au compteur. Cliquez sur une part pour la détailler, au centre pour remonter. L'énergie des appareils est estimée (puissance × durée) : c'est un ordre de grandeur.</p>
+    </details>
+
+    <details>
+      <summary>Journal des événements</summary>
+      <p class="petit">Quand un appareil s'allume puis s'éteint, la puissance fait une « marche ». Sur la frise, chaque trait est un événement placé à son heure et à sa hauteur de puissance ; un trait pâle regroupe plusieurs cycles d'un même appareil (thermostat, compresseur). Sont détectées les marches d'au moins 80 VA confirmées sur 10 s ; l'énergie est estimée (puissance × durée). Le bouton « C'est quoi ? » (ou un clic sur la frise) attribue l'événement à un appareil.</p>
+    </details>
+
+    <details>
+      <summary>Réglages</summary>
+      <ul class="petit">
+        <li><strong>Général</strong> : affichage, thème, prix utilisés, diagnostic.</li>
+        <li><strong>Appareils</strong> : fiches (nom, catégorie, couleur) et apprentissage : allumez puis éteignez l'appareil, la marche détectée devient son empreinte.</li>
+        <li><strong>Logement</strong> : nom du logement, prix du contrat et seuils de puissance.</li>
+      </ul>
+    </details>
+  </div>
 
   <div id="reglages" class="panel reglages" popover aria-labelledby="t-reglages">
     <div class="reglages-tete">
@@ -213,7 +274,6 @@
       <div class="carte-entete">
         <div>
           <h2 id="t-puissance">Puissance apparente</h2>
-          <p class="doux petit" id="puissance-sous-titre"></p>
         </div>
         <div class="onglets" id="onglets" role="group" aria-label="Période affichée"></div>
       </div>
@@ -224,7 +284,6 @@
       <div class="carte-entete">
         <div>
           <h2 id="t-conso">Consommation</h2>
-          <p class="doux petit" id="conso-sous-titre"></p>
         </div>
         <div class="outils">
           <select id="choix-conso" aria-label="Période de consommation affichée">
@@ -236,11 +295,6 @@
             <button type="button" data-unite="kwh" aria-pressed="true">kWh</button>
             <button type="button" data-unite="euros" aria-pressed="false">€</button>
           </div>
-          <ul class="legende" id="legende-conso">
-            <li><span class="pastille serie-hp"></span>HP</li>
-            <li><span class="pastille serie-hc"></span>HC</li>
-            <li id="legende-abo" hidden><span class="pastille serie-abo"></span>Abonnement</li>
-          </ul>
           <button type="button" class="bascule" data-carte="carte-conso" aria-pressed="false">Tableau</button>
         </div>
       </div>
@@ -258,7 +312,6 @@
       <div class="carte-entete">
         <div>
           <h2 id="t-talon">Talon de nuit</h2>
-          <p class="doux petit">Minimum entre 1 h et 5 h, VA (box, NAS, frigo, veilles…)</p>
         </div>
       </div>
       <div class="zone-graphique" id="g-talon"></div>
@@ -268,12 +321,7 @@
       <div class="carte-entete">
         <div>
           <h2 id="t-circulaire">Dernières 24 heures</h2>
-          <p class="doux petit">Anneau extérieur : énergie par quart d'heure, minuit en haut · anneau intérieur : HP / HC du jour</p>
         </div>
-        <ul class="legende">
-          <li><span class="pastille serie-hp"></span>Heures pleines</li>
-          <li><span class="pastille serie-hc"></span>Heures creuses</li>
-        </ul>
       </div>
       <div class="zone-graphique" id="g-circulaire"></div>
     </section>
@@ -305,14 +353,12 @@
           <thead><tr><th>Début</th><th>Fin</th><th>Puissance</th><th>Fonctionnement</th><th>Cycles</th><th>Énergie ≈</th><th>Appareil</th></tr></thead>
           <tbody id="tab-journal"></tbody>
         </table>
-        <p class="doux petit">Marches de puissance d'au moins 80 VA, confirmées sur 10 s. Les cycles rapprochés d'une même puissance sont regroupés. Énergie estimée : puissance × durée.</p>
       </div>
     </section>
     <section class="panel carte" id="carte-repartition" aria-labelledby="t-repartition">
       <div class="carte-entete">
         <div>
           <h2 id="t-repartition">Répartition par appareil</h2>
-          <p class="doux petit">Du centre vers l'extérieur : catégories, appareils, utilisations. Cliquez sur une part pour la détailler, au centre pour remonter.</p>
         </div>
         <div class="outils">
           <button type="button" class="bascule" id="rep-precedent" aria-label="Période précédente">‹</button>
@@ -330,7 +376,6 @@
         <div class="repartition-cote">
           <p class="petit" id="anneaux-fil"></p>
           <ul class="anneaux-liste" id="anneaux-liste"></ul>
-          <p class="doux petit">Énergie des appareils estimée (puissance × durée) ; « Talon et petits appareils » : le reste de la consommation mesurée au compteur.</p>
         </div>
       </div>
     </section>

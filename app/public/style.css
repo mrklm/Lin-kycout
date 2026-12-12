@@ -378,3 +378,14 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 /* Nom du logement à côté du nom de l'application */
 .nom-logement { font-weight: 400; color: var(--doux); }
 .nom-logement::before { content: '· '; }
+
+/* Bouton et panneau d'aide */
+.bouton-aide { font: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1; }
+.aide { width: min(460px, calc(100vw - 20px)); }
+.aide details { border-top: 1px solid var(--trait); padding-top: 8px; }
+.aide summary { cursor: pointer; font-size: .9rem; font-weight: 600; color: var(--panel-fg); }
+.aide details > :not(summary) { margin: 8px 0 0; }
+.aide ul.petit { padding-left: 18px; display: grid; gap: 6px; }
+.aide p { margin: 0; }
+.aide-legende { list-style: none; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
+.aide-legende li { display: flex; align-items: center; gap: 8px; }

@@ -2,6 +2,14 @@
 
 ## [Non publié]
 
+## [0.12.0] - 2026-12-12
+
+### Ajouté
+- Bouton « ? » à côté de la roue crantée : aide concise (principe, couleurs, en-tête et tuiles, chaque affichage, réglages).
+
+### Modifié
+- Légendes et sous-titres des graphiques déplacés dans l'aide, pour alléger les cartes (le résumé chiffré du journal reste affiché).
+
 ## [0.11.0] - 2026-12-12
 
 ### Ajouté
