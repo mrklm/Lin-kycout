@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.8.1] - 2026-12-12
+
+### Corrigé
+- Les appareils créés avant la 0.8.0 reçoivent une couleur de la palette (une seule fois), pour que les pastilles apparaissent.
+
 ## [0.8.0] - 2026-12-12
 
 ### Ajouté

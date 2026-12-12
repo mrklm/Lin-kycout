@@ -5,7 +5,7 @@
 //   et utilisé pour les graphiques longs et les bilans journaliers
 
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { Appareil, Categorie, FicheAppareil, Mesure, NouvelleSignature, PointPuissance, Signature } from '../commun/api.ts';
+import { couleurLibre, type Appareil, type Categorie, type FicheAppareil, type Mesure, type NouvelleSignature, type PointPuissance, type Signature } from '../commun/api.ts';
 import type { LigneIntervalle } from './calculs.ts';
 import { partiesLocales } from './temps.ts';
 
@@ -83,6 +83,19 @@ export class Base {
     // Bases créées avant la 0.8.0 : ajout de la couleur des appareils
     const colonnes = this.db.prepare('PRAGMA table_info(appareils)').all().map(c => String(c.name));
     if (!colonnes.includes('couleur')) this.db.exec('ALTER TABLE appareils ADD COLUMN couleur TEXT');
+    // Version 1 (0.8.1) : une couleur de la palette pour les appareils créés sans couleur.
+    // Fait une seule fois : un appareil remis ensuite sur « couleur du thème » le reste.
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0) < 1) {
+      const lignes = this.db.prepare('SELECT id, couleur FROM appareils ORDER BY id').all();
+      const prises = lignes.map(l => (l.couleur === null ? null : String(l.couleur)));
+      const maj = this.db.prepare('UPDATE appareils SET couleur = ? WHERE id = ?');
+      lignes.forEach((l, i) => {
+        if (prises[i] !== null) return;
+        prises[i] = couleurLibre(prises);
+        maj.run(prises[i], Number(l.id));
+      });
+      this.db.exec('PRAGMA user_version = 1');
+    }
     this.insererMesure = this.db.prepare(
       'INSERT OR IGNORE INTO mesures (ts, papp, iinst, hchc, hchp, ptec) VALUES (?, ?, ?, ?, ?, ?)');
     this.insererMinute = this.db.prepare(`

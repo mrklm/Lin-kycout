@@ -141,10 +141,12 @@ test('base : ancienne base sans colonne couleur, migrée à l’ouverture', () =
   db.exec(`INSERT INTO appareils (nom, categorie, plaque, cree) VALUES ('Four', 'cuisine', NULL, ${T0})`);
   db.close();
   try {
-    const base = new Base(chemin, 'Europe/Paris');
-    assert.equal(base.appareils()[0].couleur, null);
-    base.creerAppareil({ nom: 'Bouilloire', categorie: 'cuisine', plaque: null, couleur: '#56B4E9' });
-    assert.equal(base.appareils()[0].couleur, '#56B4E9');
+    let base = new Base(chemin, 'Europe/Paris');
+    assert.equal(base.appareils()[0].couleur, PALETTE_APPAREILS[0]);   // couleur donnée à l'ancien appareil
+    const id = base.creerAppareil({ nom: 'Bouilloire', categorie: 'cuisine', plaque: null, couleur: null })!;
+    base.fermer();
+    base = new Base(chemin, 'Europe/Paris');
+    assert.equal(base.appareil(id)?.couleur, null);   // pas réattribuée aux réouvertures
     base.fermer();
   } finally {
     for (const s of ['', '-wal', '-shm']) rmSync(chemin + s, { force: true });
