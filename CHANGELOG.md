@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Documentation
+- AGENTS.md : horaires HC (0 h 50 – 7 h 20 et 14 h 20 – 15 h 50) confirmés par le compteur le 12/12/2026.
+
 ## [0.15.0] - 2026-12-12
 
 ### Modifié
