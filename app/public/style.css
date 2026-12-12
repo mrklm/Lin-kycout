@@ -400,3 +400,11 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .aide-legende { list-style: none; padding: 0; display: grid; gap: 4px; font-size: .85rem; }
 .aide-legende li { display: flex; align-items: center; gap: 8px; }
 .aide-capture { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--trait); }
+
+/* Frise du journal en couloirs */
+#g-journal { overflow-y: auto; overflow-x: hidden; }
+.frise-couloirs .couloir-fond { fill: color-mix(in srgb, var(--panel-fg) 4%, transparent); }
+.frise-couloirs .couloir-nom { fill: var(--panel-fg); font-size: 11px; }
+.frise-couloirs .couloir-nom.non-attribue { fill: var(--doux); font-style: italic; }
+.frise-couloirs .couloir-non-attribue { fill: var(--doux); opacity: .6; }
+.frise-couloirs .evenement:hover rect:first-child { filter: brightness(1.2); }

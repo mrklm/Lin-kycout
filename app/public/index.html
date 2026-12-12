@@ -86,7 +86,8 @@
       <summary>Journal des événements</summary>
       <img class="aide-capture" src="captures/journal.png" alt="Capture du journal des événements" loading="lazy" width="1920" height="1200">
       <ul class="petit">
-        <li>Quand un appareil s'allume puis s'éteint, la puissance fait une « marche ». Sur la frise, chaque trait est un événement placé à son heure et à sa hauteur de puissance, à la couleur de son appareil ; un trait pâle regroupe plusieurs cycles d'un même appareil (thermostat, compresseur).</li>
+        <li>Quand un appareil s'allume puis s'éteint, la puissance fait une « marche ». La frise a une ligne par appareil, du plus consommateur au moins ; chaque utilisation est une barre placée à son heure, de la longueur de sa durée, à la couleur de l'appareil. Une barre pâle regroupe plusieurs cycles d'un même appareil (thermostat, compresseur).</li>
+        <li>En bas, en italique : les événements pas encore attribués, rangés par tranche de puissance. La puissance de chaque événement s'affiche au survol.</li>
         <li>Sont détectées les marches d'au moins 80 VA confirmées sur 10 s ; deux appareils qui démarrent en même temps donnent une seule marche. L'énergie est estimée (puissance × durée).</li>
         <li>« C'est quoi ? » (ou un clic sur la frise) attribue l'événement à un appareil, existant ou créé au passage ; un nouveau clic permet de retirer l'attribution.</li>
       </ul>

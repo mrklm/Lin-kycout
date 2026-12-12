@@ -2,6 +2,12 @@
 
 ## [Non publié]
 
+## [0.15.0] - 2026-12-12
+
+### Modifié
+- Journal : frise en couloirs, une ligne par appareil (du plus consommateur au moins) puis les non attribués par tranche de puissance ; chaque utilisation est une barre de la longueur de sa durée. La frise prend la hauteur nécessaire (jusqu'à 60 % de la carte, puis défile).
+- Capture du journal mise à jour.
+
 ### Documentation
 - README : capture de la vue circulaire en plein écran en première image.
 
