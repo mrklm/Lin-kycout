@@ -66,7 +66,7 @@
 
     <details>
       <summary>Vue circulaire</summary>
-      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour.</p>
+      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour. Le bouton ▸ masque le récapitulatif pour agrandir l'horloge (◂ le réaffiche).</p>
     </details>
 
     <details>
@@ -231,7 +231,7 @@
   </dialog>
 
   <main id="principal" class="complet">
-    <section class="tuiles" aria-label="Résumé">
+    <section class="tuiles" id="tuiles" aria-label="Résumé">
       <article class="panel tuile principale" id="tuile-puissance">
         <h2>Puissance apparente</h2>
         <p class="hero"><span id="papp">–</span> <span class="unite">VA</span></p>
@@ -322,6 +322,8 @@
         <div>
           <h2 id="t-circulaire">Dernières 24 heures</h2>
         </div>
+        <button type="button" class="bascule bouton-recap" id="bouton-recap" aria-pressed="false" aria-controls="tuiles"
+          title="Masquer le récapitulatif" aria-label="Masquer le récapitulatif">▸</button>
       </div>
       <div class="zone-graphique" id="g-circulaire"></div>
     </section>
@@ -356,6 +358,9 @@
       </div>
     </section>
     <section class="panel carte" id="carte-repartition" aria-labelledby="t-repartition">
+      <div class="repartition-corps">
+        <div class="zone-graphique" id="g-repartition"></div>
+        <div class="repartition-cote">
       <div class="carte-entete">
         <div>
           <h2 id="t-repartition">Répartition par appareil</h2>
@@ -371,9 +376,6 @@
           </select>
         </div>
       </div>
-      <div class="repartition-corps">
-        <div class="zone-graphique" id="g-repartition"></div>
-        <div class="repartition-cote">
           <p class="petit" id="anneaux-fil"></p>
           <ul class="anneaux-liste" id="anneaux-liste"></ul>
         </div>

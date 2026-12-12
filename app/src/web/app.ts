@@ -680,6 +680,30 @@ function construireRepartition(): void {
   $('rep-jours').addEventListener('change', () => void majRepartition().catch(signalerErreur));
 }
 
+// ---------- Vue circulaire : récapitulatif masquable ----------
+
+function appliquerRecap(masque: boolean): void {
+  $('principal').classList.toggle('sans-recap', masque);
+  const b = $('bouton-recap');
+  b.textContent = masque ? '◂' : '▸';
+  b.setAttribute('aria-pressed', String(masque));
+  const libelle = masque ? 'Afficher le récapitulatif' : 'Masquer le récapitulatif';
+  b.title = libelle;
+  b.setAttribute('aria-label', libelle);
+}
+
+function construireRecap(): void {
+  let masque = false;
+  try { masque = localStorage.getItem('linky.recap') === 'masque'; } catch { /* stockage indisponible */ }
+  appliquerRecap(masque);
+  $('bouton-recap').addEventListener('click', () => {
+    masque = !masque;
+    try { localStorage.setItem('linky.recap', masque ? 'masque' : 'visible'); } catch { /* stockage indisponible */ }
+    appliquerRecap(masque);
+    requestAnimationFrame(dessinerTout);   // la place du graphique change
+  });
+}
+
 // ---------- Affichage et tableaux ----------
 
 function dessinerTout(): void {
@@ -759,6 +783,7 @@ construireReglages();
 construireChoixConso();
 construireJournal();
 construireRepartition();
+construireRecap();
 construireAppareils();
 construireLogement();
 construirePeriode();

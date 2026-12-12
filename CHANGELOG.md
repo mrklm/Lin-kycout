@@ -2,6 +2,14 @@
 
 ## [Non publié]
 
+## [0.13.0] - 2026-12-12
+
+### Modifié
+- Répartition par appareil : titre, période et liste sur le côté ; le graphique occupe toute la hauteur de la carte.
+
+### Ajouté
+- Vue circulaire : bouton ▸ / ◂ pour masquer ou afficher le récapitulatif (tuiles) ; le choix est mémorisé.
+
 ## [0.12.0] - 2026-12-12
 
 ### Ajouté
