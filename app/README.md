@@ -10,28 +10,74 @@ Aucune modification du firmware de l'ESP32 n'est nécessaire.
 
 ## Le tableau de bord
 
-Le bouton **?** en haut à droite ouvre l'aide : principe, couleurs, lecture de chaque graphique (les légendes y sont regroupées). La **roue crantée** à côté ouvre les réglages : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés et diagnostic.
+Les captures ci-dessous sont faites avec des données de démonstration.
 
-L'onglet **Logement** des réglages contient le profil du logement : son **nom** (affiché à côté de « Lin-Kycout » dans l'en-tête et l'onglet du navigateur), les **prix** du contrat (HP, HC, abonnement mensuel) et les **seuils** de puissance (attention, alerte). Ce profil est enregistré dans la base de données du NAS : il ne figure ni dans le code ni dans le dépôt. Tant que rien n'y est enregistré, les valeurs du fichier `.env` s'appliquent ; le bouton « Valeurs par défaut » y revient.
+En haut à droite :
+- le badge du capteur (« En direct » quand l'ESP32 répond) ;
+- le bouton **?**, qui ouvre l'aide : principe, couleurs, lecture de chaque graphique (les légendes y sont regroupées) ;
+- la **roue crantée**, qui ouvre les réglages.
 
-Quatre affichages au choix (Réglages → Affichage) : tableau de bord complet, vue circulaire, répartition par appareil et journal des événements.
+À côté du titre, l'indicateur **HP ● | ● HC** allume la période en cours. Survolez-le (ou touchez-le) pour voir les horaires des heures creuses, déduits des changements de période envoyés par le compteur (PTEC) sur les 14 derniers jours, à la minute près ; « … » signale une borne pas encore observée. Rien n'est écrit en dur : si Enedis change vos horaires, l'affichage suit.
 
-- **Tableau de bord complet**, qui tient sur une seule page d'ordinateur :
-  - tuiles : puissance en direct (part des 9 kVA), aujourd'hui, hier, mois en cours avec projection, talon de nuit ;
-  - courbe de puissance sur 1 h, 6 h, 24 h, 7 jours ou 30 jours, avec les minimums et maximums ;
-  - consommation HP/HC **par jour** (30 jours), **par mois** (12 mois) ou **par heure** de la journée (moyenne sur 30 jours, pour repérer un appareil qui tourne en journée), au choix dans une liste ; le bouton **Tableau** affiche les valeurs ;
-  - talon de nuit : puissance minimale entre 1 h et 5 h, jour par jour.
-- **Vue circulaire** : une horloge des 24 dernières heures. L'anneau extérieur montre l'énergie consommée à chaque quart d'heure (HP et HC), minuit en haut ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour. Le petit triangle ▸ en haut à droite de la carte masque les tuiles du récapitulatif, pour ne garder que la barre du haut et l'horloge (◂ les réaffiche).
-- **Répartition par appareil** : des anneaux concentriques, comme un analyseur d'utilisation des disques. Au centre, l'énergie de la période ; premier anneau, les catégories (plus les événements « non attribués » et le « talon et petits appareils », c'est-à-dire le reste de la consommation mesurée) ; deuxième anneau, les appareils (ou les tranches de puissance des événements non attribués) ; troisième anneau, chaque utilisation (période d'un jour) ou chaque jour (7 ou 30 jours). Cliquez sur une part pour la placer au centre et voir son détail, au centre (ou sur le fil en haut de la liste) pour remonter. Les couleurs sont celles des appareils, et celle de la famille pour les catégories. L'énergie des appareils est estimée (puissance × durée), donc à prendre comme un ordre de grandeur.
+Quatre affichages au choix (Réglages → Général → Affichage). Sur ordinateur, chacun tient sur un écran ; sur téléphone, la page défile.
 
-- **Journal des événements** : chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie pour voir ce qui consomme le plus. Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
-- **Appareils** (Réglages → onglet Appareils) : fiche de chaque appareil (nom, catégorie, puissance de plaque facultative, **couleur**) et **mode apprentissage**. Choisissez l'appareil, cliquez sur « Commencer », attendez que la puissance soit stable, allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple (signature) de l'appareil. Plusieurs exemples affinent sa puissance et sa durée typiques (médianes). Les appareils appris apparaissent ensuite par leur nom dans le journal, avec leur couleur (pastille devant le nom, trait coloré sur la frise). Couleur au choix : celle du thème, l'une des 36 du nuancier (12 familles × 3 clartés), ou n'importe quelle autre (« Autre couleur… »). Un nouvel appareil reçoit d'office une nuance de la famille de sa catégorie : bleu pour l'eau chaude, rouge pour la cuisine, orange pour le chauffage, cyan pour le froid, violet pour le lavage, indigo pour le multimédia, jaune pour l'éclairage, vert pour « autre ». Ce tableau se modifie dans `FAMILLE_CATEGORIE` (`src/commun/api.ts`).
-- **Horaires HP / HC** : survolez (ou touchez) l'indicateur HP ● | ● HC à droite du titre. Les horaires des heures creuses sont déduits des changements de période envoyés par le compteur (PTEC) sur les 14 derniers jours, à la minute près ; « … » signale une borne pas encore observée. Rien n'est écrit en dur : si Enedis change vos horaires, l'affichage suit.
-- **« C'est quoi ? »** (journal) : chaque événement a un bouton dans la colonne Appareil (ou cliquez sur son trait dans la frise). Choisissez l'appareil (ceux de puissance proche sont proposés en premier) ou créez-en un au passage : l'événement devient un exemple de plus pour cet appareil. Un événement déjà attribué affiche le nom de l'appareil ; un clic permet de retirer l'attribution.
+### Tableau de bord complet
 
-Sur téléphone, la page défile ; sur ordinateur, tout tient sur un écran.
+![Tableau de bord complet](public/captures/complet.png)
 
-Les coûts sont calculés avec les prix de l'onglet **Logement** (à défaut, ceux du fichier `.env`). Si l'abonnement est renseigné, chaque jour reçoit sa part d'abonnement (mensuel × 12 / 365) : tuiles, projection, graphique et tableau donnent alors le coût réel (le détail énergie / abonnement apparaît en infobulle et dans le tableau). Le bouton **kWh / €** de la carte Consommation affiche les colonnes en énergie ou en euros (HC, HP, puis l'abonnement en gris). Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
+- **Tuiles** : puissance en direct (part des 9 kVA), aujourd'hui, hier, mois en cours avec projection, talon de nuit.
+- **Puissance apparente** sur 1 h, 6 h, 24 h, 7 jours ou 30 jours : la ligne est la moyenne, la zone pâle va du minimum au maximum ; les lignes horizontales sont les seuils d'attention et d'alerte.
+- **Consommation** HP/HC **par jour** (30 jours), **par mois** (12 mois) ou **par heure** de la journée (moyenne sur 30 jours, pour repérer un appareil qui tourne en journée). Le bouton **kWh / €** change d'unité, **Tableau** affiche les valeurs.
+- **Talon de nuit** : puissance minimale entre 1 h et 5 h, jour par jour.
+
+### Vue circulaire
+
+![Vue circulaire](public/captures/circulaire.png)
+
+Une horloge des 24 dernières heures, minuit en haut. L'anneau extérieur montre l'énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur) ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour. Le petit triangle **▸** en haut à droite de la carte masque les tuiles du récapitulatif, pour ne garder que la barre du haut et l'horloge (**◂** les réaffiche).
+
+### Répartition par appareil
+
+![Répartition par appareil](public/captures/repartition.png)
+
+Des anneaux concentriques, comme un analyseur d'utilisation des disques :
+- au centre, l'énergie de la période (1, 7 ou 30 jours) ;
+- premier anneau : les catégories, plus les événements « non attribués » et le « talon et petits appareils » (le reste de la consommation mesurée) ;
+- deuxième anneau : les appareils (ou les tranches de puissance des événements non attribués) ;
+- troisième anneau : chaque utilisation (période d'un jour) ou chaque jour (7 ou 30 jours).
+
+Cliquez sur une part (ou une ligne de la liste) pour la placer au centre et voir son détail ; cliquez au centre, ou sur le fil en haut de la liste, pour remonter. Les couleurs sont celles des appareils, et celle de la famille pour les catégories. L'énergie des appareils est estimée (puissance × durée) : c'est un ordre de grandeur.
+
+### Journal des événements
+
+![Journal des événements](public/captures/journal.png)
+
+Chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une « marche ». Le journal les repère dans les mesures brutes (marche d'au moins 80 VA, confirmée sur deux mesures), associe allumage et extinction de même hauteur et regroupe les cycles d'un même appareil (thermostat, compresseur). Pour chaque événement : heure, puissance, durée de fonctionnement, nombre de cycles et énergie estimée. On peut changer de jour, filtrer par puissance et trier par énergie.
+
+Le bouton **« C'est quoi ? »** (ou un clic sur le trait de la frise) attribue l'événement à un appareil : ceux de puissance proche sont proposés en premier, et on peut en créer un au passage. L'événement devient un exemple de plus pour cet appareil. Un événement attribué affiche le nom de l'appareil et sa couleur ; un clic permet de retirer l'attribution.
+
+Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
+
+### Réglages
+
+![Réglages, onglet Appareils](public/captures/appareils.png)
+
+- **Général** : affichage, thème (les 16 thèmes de runKLMrun, mémorisés sur chaque appareil), prix utilisés, diagnostic.
+- **Appareils** : fiche de chaque appareil (nom, catégorie, puissance de plaque facultative, couleur) et **mode apprentissage**. Choisissez l'appareil, cliquez sur « Commencer », attendez que la puissance soit stable, allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple (signature) de l'appareil. Plusieurs exemples affinent sa puissance et sa durée typiques (médianes).
+  Couleur : celle du thème, l'une des 36 du nuancier (12 familles × 3 clartés) ou n'importe quelle autre (« Autre couleur… »). Un nouvel appareil reçoit d'office une nuance de la famille de sa catégorie : bleu pour l'eau chaude, rouge pour la cuisine, orange pour le chauffage, cyan pour le froid, violet pour le lavage, indigo pour le multimédia, jaune pour l'éclairage, vert pour « autre » (tableau `FAMILLE_CATEGORIE` dans `src/commun/api.ts`).
+- **Logement** : **nom** du logement (affiché à côté de « Lin-Kycout »), **prix** du contrat (HP, HC, abonnement mensuel) et **seuils** de puissance (attention, alerte). Ce profil est enregistré dans la base de données du NAS : il ne figure ni dans le code ni dans le dépôt. Tant que rien n'y est enregistré, les valeurs du fichier `.env` s'appliquent ; le bouton « Valeurs par défaut » y revient.
+
+### Aide
+
+![Aide](public/captures/aide.png)
+
+### Sur téléphone
+
+<img src="public/captures/telephone.png" alt="Tableau de bord sur téléphone" width="300">
+
+### Coûts
+
+Les coûts sont calculés avec les prix de l'onglet **Logement** (à défaut, ceux du fichier `.env`). Si l'abonnement est renseigné, chaque jour reçoit sa part d'abonnement (mensuel × 12 / 365) : tuiles, projection, graphique et tableau donnent alors le coût réel (le détail énergie / abonnement apparaît en infobulle et dans le tableau). En euros, les colonnes empilent HC, HP, puis l'abonnement en gris. Si les prix changent, les coûts des jours passés sont recalculés avec les nouveaux prix.
 
 ## Installation sur le NAS (OpenMediaVault)
 

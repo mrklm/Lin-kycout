@@ -57,34 +57,48 @@
 
     <details>
       <summary>Tableau de bord complet</summary>
+      <img class="aide-capture" src="captures/complet.png" alt="Capture du tableau de bord complet" loading="lazy" width="1920" height="1200">
       <ul class="petit">
         <li><strong>Puissance apparente</strong> : la ligne est la moyenne, la zone pâle va du minimum au maximum. Pas de calcul : chaque mesure sur 1 h, la minute sur 6 h, 5 min sur 24 h, 30 min sur 7 j, 2 h sur 30 j. Les lignes horizontales sont les seuils d'attention et d'alerte.</li>
-        <li><strong>Consommation</strong> : par jour (30 jours), par mois (12 mois) ou par heure. Colonnes HC en bas, HP au-dessus, abonnement en haut en €. Une colonne pâle est incomplète (mesures manquantes). « Par heure » : puissance moyenne de chaque heure de la journée sur 30 jours, en VA. « Tableau » affiche les valeurs.</li>
+        <li><strong>Consommation</strong> : par jour (30 jours), par mois (12 mois) ou par heure. Colonnes HC en bas, HP au-dessus, abonnement en haut en €. Une colonne pâle est incomplète (mesures manquantes). « Par heure » : puissance moyenne de chaque heure de la journée sur 30 jours, en VA. « kWh / € » change d'unité, « Tableau » affiche les valeurs.</li>
         <li><strong>Talon de nuit</strong> : puissance minimale entre 1 h et 5 h (box, NAS, frigo, veilles…), jour par jour.</li>
       </ul>
     </details>
 
     <details>
       <summary>Vue circulaire</summary>
-      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour. Le bouton ▸ masque le récapitulatif pour agrandir l'horloge (◂ le réaffiche).</p>
+      <img class="aide-capture" src="captures/circulaire.png" alt="Capture de la vue circulaire" loading="lazy" width="1920" height="1200">
+      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour. Le triangle ▸ masque le récapitulatif pour agrandir l'horloge (◂ le réaffiche).</p>
     </details>
 
     <details>
       <summary>Répartition par appareil</summary>
-      <p class="petit">Du centre vers l'extérieur : énergie de la période, catégories, appareils, puis chaque utilisation (1 jour) ou chaque jour (7 ou 30 jours). « Non attribués » : événements détectés mais pas encore attribués, rangés par tranche de puissance. « Talon et petits appareils » : le reste de la consommation mesurée au compteur. Cliquez sur une part pour la détailler, au centre pour remonter. L'énergie des appareils est estimée (puissance × durée) : c'est un ordre de grandeur.</p>
+      <img class="aide-capture" src="captures/repartition.png" alt="Capture de la répartition par appareil" loading="lazy" width="1920" height="1200">
+      <ul class="petit">
+        <li>Du centre vers l'extérieur : énergie de la période (1, 7 ou 30 jours), catégories, appareils, puis chaque utilisation (1 jour) ou chaque jour (7 ou 30 jours).</li>
+        <li><strong>Non attribués</strong> : événements détectés mais pas encore attribués, rangés par tranche de puissance. <strong>Talon et petits appareils</strong> : le reste de la consommation mesurée au compteur.</li>
+        <li>Cliquez sur une part, ou une ligne de la liste, pour la détailler ; au centre, ou sur le fil au-dessus de la liste, pour remonter.</li>
+        <li>L'énergie des appareils est estimée (puissance × durée) : c'est un ordre de grandeur.</li>
+      </ul>
     </details>
 
     <details>
       <summary>Journal des événements</summary>
-      <p class="petit">Quand un appareil s'allume puis s'éteint, la puissance fait une « marche ». Sur la frise, chaque trait est un événement placé à son heure et à sa hauteur de puissance ; un trait pâle regroupe plusieurs cycles d'un même appareil (thermostat, compresseur). Sont détectées les marches d'au moins 80 VA confirmées sur 10 s ; l'énergie est estimée (puissance × durée). Le bouton « C'est quoi ? » (ou un clic sur la frise) attribue l'événement à un appareil.</p>
+      <img class="aide-capture" src="captures/journal.png" alt="Capture du journal des événements" loading="lazy" width="1920" height="1200">
+      <ul class="petit">
+        <li>Quand un appareil s'allume puis s'éteint, la puissance fait une « marche ». Sur la frise, chaque trait est un événement placé à son heure et à sa hauteur de puissance, à la couleur de son appareil ; un trait pâle regroupe plusieurs cycles d'un même appareil (thermostat, compresseur).</li>
+        <li>Sont détectées les marches d'au moins 80 VA confirmées sur 10 s ; deux appareils qui démarrent en même temps donnent une seule marche. L'énergie est estimée (puissance × durée).</li>
+        <li>« C'est quoi ? » (ou un clic sur la frise) attribue l'événement à un appareil, existant ou créé au passage ; un nouveau clic permet de retirer l'attribution.</li>
+      </ul>
     </details>
 
     <details>
       <summary>Réglages</summary>
+      <img class="aide-capture" src="captures/appareils.png" alt="Capture des réglages, onglet Appareils" loading="lazy" width="1920" height="1200">
       <ul class="petit">
         <li><strong>Général</strong> : affichage, thème, prix utilisés, diagnostic.</li>
-        <li><strong>Appareils</strong> : fiches (nom, catégorie, couleur) et apprentissage : allumez puis éteignez l'appareil, la marche détectée devient son empreinte.</li>
-        <li><strong>Logement</strong> : nom du logement, prix du contrat et seuils de puissance.</li>
+        <li><strong>Appareils</strong> : fiches (nom, catégorie, couleur) et apprentissage. Cliquez sur « Commencer », allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple de l'appareil. Un nouvel appareil reçoit une couleur de la famille de sa catégorie (bleu pour l'eau chaude, rouge pour la cuisine…), modifiable dans le nuancier.</li>
+        <li><strong>Logement</strong> : nom du logement, prix du contrat et seuils de puissance, enregistrés sur le serveur ; à défaut, les valeurs du fichier .env.</li>
       </ul>
     </details>
   </div>

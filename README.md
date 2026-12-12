@@ -12,6 +12,14 @@ Linky (TIC) → PC817C → ESP32 → Wi-Fi → NAS (Docker) → tableau de bord 
 
 Tout le contexte technique est dans [AGENTS.md](AGENTS.md).
 
+![Tableau de bord complet](app/public/captures/complet.png)
+
+| Répartition par appareil | Journal des événements |
+|---|---|
+| ![Répartition par appareil](app/public/captures/repartition.png) | ![Journal des événements](app/public/captures/journal.png) |
+
+Captures faites avec des données de démonstration. Description complète des affichages : [app/README.md](app/README.md#le-tableau-de-bord).
+
 ## 1. Matériel
 
 | Élément | Référence / valeur | Rôle |

@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.14.0] - 2026-12-12
+
+### Ajouté
+- Captures d'écran (données de démonstration) dans l'aide et les README : tableau de bord complet, vue circulaire, répartition, journal, réglages, aide, téléphone.
+
+### Modifié
+- Aide complétée : bouton kWh / €, liste cliquable de la répartition, limites de détection, apprentissage et couleurs par catégorie, valeurs par défaut du Logement.
+- README de l'application réorganisé : une partie par affichage, réglages, aide, coûts.
+
 ## [0.13.0] - 2026-12-12
 
 ### Modifié
