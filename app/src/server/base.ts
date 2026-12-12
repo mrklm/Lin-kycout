@@ -5,7 +5,7 @@
 //   et utilisé pour les graphiques longs et les bilans journaliers
 
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { couleurLibre, type Appareil, type Categorie, type FicheAppareil, type Mesure, type NouvelleSignature, type PointPuissance, type Signature } from '../commun/api.ts';
+import { couleurCategorie, type Appareil, type Categorie, type FicheAppareil, type Mesure, type NouvelleSignature, type PointPuissance, type Signature } from '../commun/api.ts';
 import type { LigneIntervalle } from './calculs.ts';
 import { partiesLocales } from './temps.ts';
 
@@ -63,6 +63,12 @@ CREATE TABLE IF NOT EXISTS signatures (
 CREATE INDEX IF NOT EXISTS signatures_appareil ON signatures (appareil);
 `;
 
+/** Palette des versions 0.8.x, remplacée par le nuancier en familles. */
+const ANCIENNE_PALETTE = [
+  '#E69F00', '#56B4E9', '#009E73', '#D55E00', '#CC79A7', '#0072B2',
+  '#F0C808', '#8E44AD', '#2ECC71', '#E74C3C', '#16A085', '#7F8C8D',
+];
+
 const mediane = (v: number[]): number | null => {
   if (!v.length) return null;
   const t = [...v].sort((a, b) => a - b), m = t.length >> 1;
@@ -83,18 +89,31 @@ export class Base {
     // Bases créées avant la 0.8.0 : ajout de la couleur des appareils
     const colonnes = this.db.prepare('PRAGMA table_info(appareils)').all().map(c => String(c.name));
     if (!colonnes.includes('couleur')) this.db.exec('ALTER TABLE appareils ADD COLUMN couleur TEXT');
-    // Version 1 (0.8.1) : une couleur de la palette pour les appareils créés sans couleur.
+    // Version 1 (0.8.1) : une couleur de la famille de leur catégorie pour les appareils créés sans couleur.
     // Fait une seule fois : un appareil remis ensuite sur « couleur du thème » le reste.
     if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0) < 1) {
-      const lignes = this.db.prepare('SELECT id, couleur FROM appareils ORDER BY id').all();
+      const lignes = this.db.prepare('SELECT id, categorie, couleur FROM appareils ORDER BY id').all();
       const prises = lignes.map(l => (l.couleur === null ? null : String(l.couleur)));
       const maj = this.db.prepare('UPDATE appareils SET couleur = ? WHERE id = ?');
       lignes.forEach((l, i) => {
         if (prises[i] !== null) return;
-        prises[i] = couleurLibre(prises);
+        prises[i] = couleurCategorie(String(l.categorie) as Categorie, prises);
         maj.run(prises[i], Number(l.id));
       });
       this.db.exec('PRAGMA user_version = 1');
+    }
+    // Version 2 (0.9.0) : les couleurs de l'ancienne palette (0.8.x) passent à la famille de la catégorie
+    if (Number(this.db.prepare('PRAGMA user_version').get()?.user_version ?? 0) < 2) {
+      const lignes = this.db.prepare('SELECT id, categorie, couleur FROM appareils ORDER BY id').all();
+      const prises = lignes.map(l => (l.couleur === null ? null : String(l.couleur).toUpperCase()));
+      const maj = this.db.prepare('UPDATE appareils SET couleur = ? WHERE id = ?');
+      lignes.forEach((l, i) => {
+        if (prises[i] === null || !ANCIENNE_PALETTE.includes(prises[i])) return;
+        prises[i] = null;
+        prises[i] = couleurCategorie(String(l.categorie) as Categorie, prises);
+        maj.run(prises[i], Number(l.id));
+      });
+      this.db.exec('PRAGMA user_version = 2');
     }
     this.insererMesure = this.db.prepare(
       'INSERT OR IGNORE INTO mesures (ts, papp, iinst, hchc, hchp, ptec) VALUES (?, ?, ?, ?, ?, ?)');

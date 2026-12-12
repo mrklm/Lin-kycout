@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { couleurLibre, PALETTE_APPAREILS, type Evenement, type NouvelleSignature } from '../src/commun/api.ts';
+import { couleurCategorie, FAMILLES, type Evenement, type NouvelleSignature } from '../src/commun/api.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from '../src/server/appareils.ts';
 import { Base } from '../src/server/base.ts';
 
@@ -128,10 +128,36 @@ test('base : signatures d’une période avec le nom de l’appareil', () => {
   base.fermer();
 });
 
-test('couleur libre : la première de la palette non prise', () => {
-  assert.equal(couleurLibre([]), PALETTE_APPAREILS[0]);
-  assert.equal(couleurLibre([PALETTE_APPAREILS[0].toLowerCase(), null]), PALETTE_APPAREILS[1]);
-  assert.ok(PALETTE_APPAREILS.includes(couleurLibre([...PALETTE_APPAREILS]) as typeof PALETTE_APPAREILS[number]));
+test('couleur par catégorie : nuance libre de la famille (bleu pour l’eau, rouge pour la cuisine)', () => {
+  const [bClair, bMoyen, bFonce] = FAMILLES.bleu.couleurs;
+  assert.equal(couleurCategorie('eau-chaude', []), bMoyen);
+  assert.equal(couleurCategorie('eau-chaude', [bMoyen.toLowerCase(), null]), bFonce);
+  assert.equal(couleurCategorie('eau-chaude', [bMoyen, bFonce]), bClair);
+  assert.ok((FAMILLES.bleu.couleurs as readonly string[]).includes(couleurCategorie('eau-chaude', [bMoyen, bFonce, bClair])));
+  assert.equal(couleurCategorie('cuisine', [bMoyen]), FAMILLES.rouge.couleurs[1]);
+  const toutes = Object.values(FAMILLES).flatMap(f => f.couleurs);
+  assert.equal(new Set(toutes).size, 36);
+  assert.ok(toutes.every(c => /^#[0-9A-F]{6}$/.test(c)));
+});
+
+test('base : couleurs de l’ancienne palette remplacées par la famille de la catégorie', () => {
+  const chemin = join(tmpdir(), `linky-palette-${process.pid}.db`);
+  let base = new Base(chemin, 'Europe/Paris');
+  base.creerAppareil({ nom: 'Chauffe-eau', categorie: 'eau-chaude', plaque: null, couleur: '#E69F00' });
+  base.creerAppareil({ nom: 'Plaque', categorie: 'cuisine', plaque: null, couleur: '#8E44AD' });
+  base.creerAppareil({ nom: 'Lampe', categorie: 'eclairage', plaque: null, couleur: '#123456' });   // choisie à la main
+  base.fermer();
+  const db = new DatabaseSync(chemin);
+  db.exec('PRAGMA user_version = 1');   // état d'une base en 0.8.1
+  db.close();
+  try {
+    base = new Base(chemin, 'Europe/Paris');
+    const c = Object.fromEntries(base.appareils().map(a => [a.nom, a.couleur]));
+    assert.deepEqual(c, { 'Chauffe-eau': FAMILLES.bleu.couleurs[1], 'Plaque': FAMILLES.rouge.couleurs[1], 'Lampe': '#123456' });
+    base.fermer();
+  } finally {
+    for (const s of ['', '-wal', '-shm']) rmSync(chemin + s, { force: true });
+  }
 });
 
 test('base : ancienne base sans colonne couleur, migrée à l’ouverture', () => {
@@ -142,7 +168,7 @@ test('base : ancienne base sans colonne couleur, migrée à l’ouverture', () =
   db.close();
   try {
     let base = new Base(chemin, 'Europe/Paris');
-    assert.equal(base.appareils()[0].couleur, PALETTE_APPAREILS[0]);   // couleur donnée à l'ancien appareil
+    assert.equal(base.appareils()[0].couleur, FAMILLES.rouge.couleurs[1]);   // Four (cuisine) : rouge
     const id = base.creerAppareil({ nom: 'Bouilloire', categorie: 'cuisine', plaque: null, couleur: null })!;
     base.fermer();
     base = new Base(chemin, 'Europe/Paris');

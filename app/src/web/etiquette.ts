@@ -1,7 +1,7 @@
 // Fenêtre « C'est quoi ? » du journal : attribuer un événement à un appareil
 // (enregistré comme signature de l'appareil), en créer un au passage, ou retirer l'attribution.
 
-import { CATEGORIES, NOMS_CATEGORIES, couleurLibre, type Appareil, type Categorie, type Evenement, type NouvelleSignature } from '../commun/api.js';
+import { CATEGORIES, NOMS_CATEGORIES, couleurCategorie, type Appareil, type Categorie, type Evenement, type NouvelleSignature } from '../commun/api.js';
 import { appeler, pastille } from './appareils.js';
 
 const NOUVEAU = 'nouveau';
@@ -76,11 +76,12 @@ async function valider(): Promise<void> {
   if (!e) return;
   let id = $<HTMLSelectElement>('etiquette-appareil').value;
   if (id === NOUVEAU) {
+    const categorie = $<HTMLSelectElement>('etiquette-categorie').value as Categorie;
     const a = await appeler<Appareil>('/api/appareils', 'POST', {
       nom: $<HTMLInputElement>('etiquette-nom-nouveau').value,
-      categorie: $<HTMLSelectElement>('etiquette-categorie').value as Categorie,
+      categorie,
       plaque: null,
-      couleur: couleurLibre(couleursPrises),   // modifiable ensuite dans Réglages > Appareils
+      couleur: couleurCategorie(categorie, couleursPrises),   // modifiable ensuite dans Réglages > Appareils
     });
     id = String(a.id);
   }

@@ -179,16 +179,51 @@ export interface FicheAppareil {
   couleur?: string | null;    // absente = couleur du thème
 }
 
-/** Couleurs proposées pour les appareils : lisibles sur fond clair comme sur fond sombre. */
-export const PALETTE_APPAREILS = [
-  '#E69F00', '#56B4E9', '#009E73', '#D55E00', '#CC79A7', '#0072B2',
-  '#F0C808', '#8E44AD', '#2ECC71', '#E74C3C', '#16A085', '#7F8C8D',
-] as const;
+/**
+ * Nuancier des appareils : 12 familles de teintes × 3 clartés (claire, moyenne, foncée),
+ * calculées en OKLCH (même vivacité pour toutes). La clarté moyenne se lit sur fond clair
+ * comme sur fond sombre ; la claire convient mieux aux thèmes sombres, la foncée aux clairs.
+ */
+export const FAMILLES = {
+  rouge:     { nom: 'Rouge',     couleurs: ['#FFABA1', '#EA6B60', '#BA3E38'] },
+  orange:    { nom: 'Orange',    couleurs: ['#FCB17C', '#E1791B', '#A65609'] },
+  jaune:     { nom: 'Jaune',     couleurs: ['#E5C226', '#B3960D', '#826D0F'] },
+  anis:      { nom: 'Anis',      couleurs: ['#ADD658', '#82A821', '#5D7B0F'] },
+  vert:      { nom: 'Vert',      couleurs: ['#6DE18B', '#3BB360', '#0E853D'] },
+  turquoise: { nom: 'Turquoise', couleurs: ['#21E2C8', '#1FB09B', '#0B8071'] },
+  cyan:      { nom: 'Cyan',      couleurs: ['#05DBFE', '#12AAC5', '#137C90'] },
+  bleu:      { nom: 'Bleu',      couleurs: ['#9CC7FF', '#4C99F8', '#1D6EC9'] },
+  indigo:    { nom: 'Indigo',    couleurs: ['#B8BEFF', '#878AF8', '#5F5FC8'] },
+  violet:    { nom: 'Violet',    couleurs: ['#D5B2FF', '#B07BE6', '#8551B8'] },
+  magenta:   { nom: 'Magenta',   couleurs: ['#FD9FE9', '#D36EBF', '#A44393'] },
+  rose:      { nom: 'Rose',      couleurs: ['#FDA7C1', '#E46894', '#B43C6B'] },
+} as const satisfies Record<string, { nom: string; couleurs: readonly [string, string, string] }>;
+export type Famille = keyof typeof FAMILLES;
+export const NOMS_CLARTES = ['clair', 'moyen', 'foncé'] as const;
 
-/** Première couleur de la palette pas encore prise par un appareil. */
-export function couleurLibre(prises: (string | null)[]): string {
-  const p = new Set(prises.map(c => c?.toUpperCase()));
-  return PALETTE_APPAREILS.find(c => !p.has(c)) ?? PALETTE_APPAREILS[prises.length % PALETTE_APPAREILS.length];
+/** Famille proposée d'office pour un nouvel appareil, selon sa catégorie. */
+export const FAMILLE_CATEGORIE: Record<Categorie, Famille> = {
+  'chauffage': 'orange',
+  'eau-chaude': 'bleu',
+  'cuisine': 'rouge',
+  'froid': 'cyan',
+  'lavage': 'violet',
+  'multimedia': 'indigo',
+  'eclairage': 'jaune',
+  'autre': 'vert',
+};
+
+/**
+ * Couleur proposée pour un nouvel appareil de la catégorie `c` : une nuance de sa famille
+ * pas encore prise (moyenne, puis foncée, puis claire) ; si les trois le sont, on recommence.
+ */
+export function couleurCategorie(c: Categorie, prises: (string | null)[]): string {
+  const [claire, moyenne, foncee] = FAMILLES[FAMILLE_CATEGORIE[c]].couleurs;
+  const ordre = [moyenne, foncee, claire];
+  const p = prises.map(x => x?.toUpperCase());
+  const libre = ordre.find(x => !p.includes(x));
+  if (libre) return libre;
+  return ordre[p.filter(x => x !== undefined && ordre.includes(x as typeof moyenne)).length % 3];
 }
 
 /** Signature à enregistrer (un événement détecté). */

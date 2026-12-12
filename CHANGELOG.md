@@ -2,6 +2,15 @@
 
 ## [Non publié]
 
+## [0.9.0] - 2026-12-12
+
+### Ajouté
+- Nuancier de 36 couleurs pour les appareils : 12 familles (rouge, orange, jaune, anis, vert, turquoise, cyan, bleu, indigo, violet, magenta, rose) × 3 clartés, plus « Thème » et « Autre couleur… ».
+- Couleur proposée selon la catégorie : bleu pour l'eau chaude, rouge pour la cuisine, orange pour le chauffage, cyan pour le froid, violet pour le lavage, indigo pour le multimédia, jaune pour l'éclairage, vert pour « autre » ; elle suit la catégorie choisie dans la fiche tant qu'on ne la modifie pas.
+
+### Modifié
+- Les appareils colorés avec l'ancienne palette (0.8.x) reçoivent la couleur de la famille de leur catégorie ; une couleur choisie à la main est conservée.
+
 ## [0.8.1] - 2026-12-12
 
 ### Corrigé
