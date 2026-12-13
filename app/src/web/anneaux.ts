@@ -6,7 +6,7 @@
 
 import type { NoeudRepartition, Repartition } from '../commun/api.js';
 import { secteur } from './circulaire.js';
-import { afficherInfo, el, masquerInfo } from './graphiques.js';
+import { afficherInfo, el, masquerInfo, zoom } from './graphiques.js';
 
 export interface FormatsAnneaux {
   energie: (wh: number) => string;
@@ -134,7 +134,7 @@ export function redessiner(): void {
       // nom écrit dans la part s'il y tient : le texte (horizontal) ne doit déborder
       // ni sur l'anneau voisin (sens du rayon) ni sur les parts voisines (le long de l'arc)
       const rm = (r1 + r2) / 2, am = (a1 + a2) / 2, nom = nomNoeud(n, f);
-      const lt = nom.length * 6.2 + 6, ht = 13, sin = Math.abs(Math.sin(am)), cos = Math.abs(Math.cos(am));
+      const lt = (nom.length * 6.2 + 6) * zoom(), ht = 13 * zoom(), sin = Math.abs(Math.sin(am)), cos = Math.abs(Math.cos(am));
       const tient = lt * sin + ht * cos <= largeur - 2 && lt * cos + ht * sin <= (a2 - a1) * rm - 4;
       if (tient) {
         const t = el('text', {
@@ -171,7 +171,8 @@ export function redessiner(): void {
     { texte: chemin.length > 1 ? `${pourcent(centre.energie, total)} · ↑ retour` : (donnees.mesure !== null ? 'mesurés au compteur' : 'estimés'), classe: 'anneau-centre-note' },
   ];
   // taille du texte central selon la place disponible
-  const echelle = Math.min(1, Math.max(0.6, r0 / 70));
+  // texte du centre : réduit si le cercle est petit, agrandi sur tablette seulement s'il y a la place
+  const echelle = Math.min(zoom(), Math.max(0.6, r0 / 70));
   lignes.forEach((l, i) => {
     const t = el('text', { x: cx, y: cy + (i - 1) * 20 * echelle + 5 * echelle, class: l.classe, 'text-anchor': 'middle' }, svg);
     t.style.fontSize = `${Math.round((i === 1 ? 18 : i === 0 ? 12 : 11) * echelle)}px`;

@@ -3,6 +3,12 @@
 
 const SVG = 'http://www.w3.org/2000/svg';
 
+/** Facteur de taille des éléments (1 ; 1,2 sur tablette tactile), lu dans la variable CSS --zoom. */
+export function zoom(): number {
+  const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom'));
+  return Number.isFinite(z) && z > 0 ? z : 1;
+}
+
 export function el<K extends keyof SVGElementTagNameMap>(
   tag: K, attrs: Record<string, string | number>, parent?: Element,
 ): SVGElementTagNameMap[K] {
@@ -77,7 +83,7 @@ export function dessinerCourbe(conteneur: HTMLElement, o: OptionsCourbe): void {
   if (!o.points.length) return messageVide(conteneur, o.vide);
   const W = conteneur.clientWidth, Hh = conteneur.clientHeight;
   if (W < 60 || Hh < 60) return;   // cadre masqué : rien à dessiner
-  const mg = 40, md = 8, mh = 10, mb = 20;
+  const z = zoom(), mg = 40 * z, md = 8, mh = 10, mb = 20 * z;
   const larg = W - mg - md, haut = Hh - mh - mb;
 
   const hautes = o.points.map(p => p.max ?? p.v);
@@ -186,7 +192,7 @@ export function dessinerColonnes(conteneur: HTMLElement, o: OptionsColonnes): vo
   if (!o.colonnes.length) return messageVide(conteneur, o.vide);
   const W = conteneur.clientWidth, Hh = conteneur.clientHeight;
   if (W < 60 || Hh < 60) return;
-  const mg = 36, md = 4, mh = 8, mb = 20;
+  const z = zoom(), mg = 36 * z, md = 4, mh = 8, mb = 20 * z;
   const larg = W - mg - md, haut = Hh - mh - mb;
   const n = o.colonnes.length, bande = larg / n;
   const ep = Math.max(2, Math.min(24, bande * 0.7));

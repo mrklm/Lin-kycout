@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.17.0] - 2026-12-13
+
+### Ajouté
+- Tablette (écran tactile d'au moins 600 px) : textes, boutons, champs et zones à toucher environ 20 % plus grands, graduations et couloirs du journal compris. L'ordinateur et le téléphone ne changent pas.
+
 ## [0.16.0] - 2026-12-13
 
 ### Ajouté

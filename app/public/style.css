@@ -18,6 +18,7 @@
   --serie-abo: color-mix(in srgb, var(--panel-fg) 40%, var(--panel));   /* abonnement : gris neutre */
   --serie-hc: #25A6FB;   /* remplacé par la teinte calculée pour le thème (couleurs.ts) */
   --ecart: 10px;
+  --zoom: 1;   /* taille des éléments : 1,2 sur tablette (voir en fin de fichier) */
   color-scheme: var(--color-scheme);
 }
 
@@ -183,7 +184,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 .graphique { display: block; touch-action: pan-y; }
 .graphique .grille { stroke: var(--trait); stroke-width: 1; }
 .graphique .axe { stroke: var(--axe); stroke-width: 1; }
-.graphique .graduation { fill: var(--doux); font-size: 10px; font-variant-numeric: tabular-nums; }
+.graphique .graduation { fill: var(--doux); font-size: calc(10px * var(--zoom)); font-variant-numeric: tabular-nums; }
 .graphique .ligne { fill: none; stroke: var(--chart-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .graphique .bande { fill: var(--chart-line); fill-opacity: .14; }
 .graphique .point { fill: var(--chart-line); stroke: var(--panel); stroke-width: 2; }
@@ -263,7 +264,7 @@ main.circulaire.sans-recap > .tuiles { display: none; }
 .anneau-non-attribue { fill: var(--doux); background: var(--doux); opacity: .55; }
 .anneau-reste { fill: var(--trait); background: var(--trait); }
 .anneau-texte {
-  font-size: 11px; fill: var(--panel-fg); pointer-events: none;
+  font-size: calc(11px * var(--zoom)); fill: var(--panel-fg); pointer-events: none;
   paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round;
 }
 .anneau-centre { fill: transparent; }
@@ -404,7 +405,7 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 /* Frise du journal en couloirs */
 #g-journal { overflow-y: auto; overflow-x: hidden; }
 .frise-couloirs .couloir-fond { fill: color-mix(in srgb, var(--panel-fg) 4%, transparent); }
-.frise-couloirs .couloir-nom { fill: var(--panel-fg); font-size: 11px; }
+.frise-couloirs .couloir-nom { fill: var(--panel-fg); font-size: calc(11px * var(--zoom)); }
 .frise-couloirs .couloir-nom.non-attribue { fill: var(--doux); font-style: italic; }
 .frise-couloirs .couloir-non-attribue { fill: var(--doux); opacity: .6; }
 .frise-couloirs .evenement:hover rect:first-child { filter: brightness(1.2); }
@@ -413,3 +414,20 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .aide-notions { margin: 8px 0 0; display: grid; gap: 2px; font-size: .8rem; }
 .aide-notions dt { font-weight: 600; color: var(--panel-fg); margin-top: 6px; }
 .aide-notions dd { margin: 0; color: var(--doux); }
+
+/* ---------- Tablette : écran tactile d'au moins 600 px ----------
+   Textes, boutons et zones à toucher environ 20 % plus grands (doigt plutôt que souris). */
+@media (pointer: coarse) and (min-width: 600px) {
+  :root { --zoom: 1.2; --ecart: 12px; }
+  html { font-size: 120%; }
+  .bouton-reglages { width: 44px; height: 44px; font-size: 1.1rem; }
+  .onglets button, .bascule, .outils select, .quoi,
+  #carte-journal input[type="date"], #carte-repartition input[type="date"], #carte-repartition select,
+  .reglages input[type="text"], .reglages input[type="number"], .reglages select,
+  .dialogue input[type="text"], .dialogue select { min-height: 40px; padding-inline: 12px; }
+  .reglages input[type="radio"] { width: 20px; height: 20px; }
+  .bouton-recap { min-width: 40px; }
+  .anneau-ligne { padding: 8px; }
+  .supprimer { padding: 8px 10px; }
+  .infobulle { font-size: .9rem; }
+}

@@ -2,7 +2,7 @@
 // Couleurs : celles du thème (classes CSS), sauf pour un appareil qui a sa propre couleur.
 
 import type { Evenement, Journal } from '../commun/api.js';
-import { afficherInfo, el, masquerInfo } from './graphiques.js';
+import { afficherInfo, el, masquerInfo, zoom } from './graphiques.js';
 
 export interface FormatsJournal {
   heure: (t: number) => string;
@@ -73,9 +73,10 @@ export function dessinerFrise(
   conteneur: HTMLElement, j: Journal, evenements: Evenement[], f: FormatsJournal, choisir: (e: Evenement) => void,
 ): void {
   const lignes = couloirs(evenements);
+  const z = zoom();
   // hauteur de la frise : 24 px par couloir, sans dépasser 60 % de la carte (la liste garde sa place)
   const carte = conteneur.parentElement;
-  const voulue = Math.max(120, 4 + 20 + Math.max(1, lignes.length) * 24);
+  const voulue = Math.max(120, 4 + 20 * z + Math.max(1, lignes.length) * 24 * z);
   const plafond = carte && carte.clientHeight > 300 ? carte.clientHeight * 0.6 : 420;
   const cible = `${Math.round(Math.min(voulue, plafond))}px`;
   if (conteneur.style.height !== cible) {
@@ -93,14 +94,14 @@ export function dessinerFrise(
     conteneur.replaceChildren(p);
     return;
   }
-  const mh = 4, mb = 20, md = 8;
+  const mh = 4, mb = 20 * z, md = 8;
   // hauteur d'un couloir : ce que permet la place, entre 16 et 30 px ; au-delà, la zone défile
-  const hauteur = Math.max(16, Math.min(30, (H - mh - mb) / lignes.length));
+  const hauteur = Math.max(16 * z, Math.min(30 * z, (H - mh - mb) / lignes.length));
   const HT = Math.max(H, mh + lignes.length * hauteur + mb);
   // colonne des noms : selon le plus long, sans dépasser le quart de la largeur
   const maxCar = Math.max(...lignes.map(l => l.nom.length));
-  const mg = Math.min(Math.max(70, maxCar * 6.6 + 18), W * 0.28);
-  const carMax = Math.floor((mg - 18) / 6.6);
+  const mg = Math.min(Math.max(70 * z, (maxCar * 6.6 + 18) * z), W * 0.28);
+  const carMax = Math.floor((mg / z - 18) / 6.6);
   const larg = W - mg - md;
   const x = (t: number) => mg + ((Math.min(Math.max(t, j.debut), j.fin) - j.debut) / (j.fin - j.debut)) * larg;
 
@@ -128,7 +129,7 @@ export function dessinerFrise(
   for (let h = 0; h <= 24; h += pasH) {
     const xh = x(j.debut + (h / 24) * (j.fin - j.debut));
     el('line', { x1: xh, x2: xh, y1: mh, y2: bas, class: 'grille' }, svg);
-    const t = el('text', { x: xh, y: bas + 14, class: 'graduation', 'text-anchor': h === 0 ? 'start' : h === 24 ? 'end' : 'middle' }, svg);
+    const t = el('text', { x: xh, y: bas + 14 * z, class: 'graduation', 'text-anchor': h === 0 ? 'start' : h === 24 ? 'end' : 'middle' }, svg);
     t.textContent = `${h} h`;
   }
   const maintenant = Date.now();
