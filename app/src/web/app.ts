@@ -405,10 +405,10 @@ function lignesCentre(d: Direct, papp: number | null): LigneCentre[] {
     default: {
       const a = d.aujourdhui;
       return [
-        { style: 'libelle', texte: 'En ce moment' },
+        { style: 'libelle', texte: 'En ce moment', echelle: 4 / 3 },
         { style: 'valeur', texte: papp === null ? '–' : nb0.format(papp), unite: papp === null ? undefined : 'VA' },
         { style: 'espace', echelle: 1 },
-        { style: 'libelle', texte: 'Aujourd’hui' },
+        { style: 'libelle', texte: 'Aujourd’hui', echelle: 4 / 3 },
         { style: 'detail', texte: bilan(a), echelle: 1.2 },
         ...hphc(a).map(l => ({ ...l, echelle: 0.85 })),
         { style: 'espace', echelle: 2 },   // blanc final : le bloc « Aujourd'hui » remonte

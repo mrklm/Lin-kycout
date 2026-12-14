@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.0.2] - 2026-12-15
+
+### Modifié
+- Vue circulaire, premier affichage : titres « En ce moment » et « Aujourd'hui » agrandis d'un tiers.
+
 ## [1.0.1] - 2026-12-15
 
 ### Modifié
