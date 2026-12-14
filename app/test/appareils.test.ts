@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { couleurCategorie, FAMILLES, type Evenement, type NouvelleSignature } from '../src/commun/api.ts';
-import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from '../src/server/appareils.ts';
+import { ecartUtilisation, etiqueter, evenementsApprentissage, lireFiche, lireSignature, reconnaitre } from '../src/server/appareils.ts';
 import { Base } from '../src/server/base.ts';
 
 const T0 = 1_797_000_000_000, S = 5_000, MIN = 60_000;
@@ -177,4 +177,49 @@ test('base : ancienne base sans colonne couleur, migrée à l’ouverture', () =
   } finally {
     for (const s of ['', '-wal', '-shm']) rmSync(chemin + s, { force: true });
   }
+});
+
+// ---------- Reconnaissance automatique ----------
+const H = 60 * MIN;
+let idRef = 0;
+const ref = (appareil: number, nom: string, puissance: number, duree: number, cycles = 1) => ({
+  id: ++idRef, appareil, nom, couleur: null, debut: T0 - 48 * H + idRef * H, fin: T0 - 48 * H + idRef * H + duree,
+  puissance, duree, cycles, energie: puissance * duree / H, source: 'journal' as const, cree: T0,
+});
+const ev = (puissance: number, duree: number, cycles = 1, enCours = false): Evenement =>
+  ({ debut: T0, fin: T0 + duree, puissance, duree, cycles, energie: puissance * duree / H, enCours });
+const REFS = [
+  ref(1, 'Bouilloire', 2000, 3 * MIN), ref(1, 'Bouilloire', 2050, 4 * MIN),
+  ref(2, 'Radiateur', 2000, 2 * H, 9),
+  ref(3, 'Réfrigérateur', 110, 16 * MIN),
+  ref(4, 'Four', 2400, 40 * MIN),
+];
+
+test('reconnaissance : écart d’une utilisation (puissance, durée, cycles)', () => {
+  assert.equal(ecartUtilisation(ev(2000, 3 * MIN), REFS[0]), 0);
+  assert.equal(ecartUtilisation(ev(1500, 3 * MIN), REFS[0]), null);   // puissance trop différente
+  assert.ok((ecartUtilisation(ev(2000, 9 * MIN), REFS[0]) ?? 9) > 0.9);   // trois fois plus long
+  assert.equal(ecartUtilisation(ev(2000, MIN, 1, true), REFS[0]), 0);   // en cours, encore court : pas de pénalité
+});
+
+test('reconnaissance : l’appareil le plus ressemblant, s’il ne laisse pas de doute', () => {
+  const [bouilloire, radiateur, frigo, inconnu, four] = reconnaitre(
+    [ev(2080, 4 * MIN), ev(1990, 110 * MIN, 8), ev(115, 15 * MIN), ev(1500, 10 * MIN), ev(2380, 45 * MIN)], REFS);
+  assert.equal(bouilloire.etiquette?.nom, 'Bouilloire');
+  assert.equal(bouilloire.etiquette?.auto, true);
+  assert.equal(bouilloire.etiquette?.ressemblances, 2);
+  assert.equal(radiateur.etiquette?.nom, 'Radiateur');
+  assert.equal(frigo.etiquette, undefined);   // moins de 250 VA : trop d'appareils se ressemblent
+  assert.equal(inconnu.etiquette, undefined);
+  assert.equal(four.etiquette?.nom, 'Four');
+  // durée sans rapport avec les utilisations connues : pas de proposition
+  assert.equal(reconnaitre([ev(2000, 40 * MIN)], REFS)[0].etiquette, undefined);
+});
+
+test('reconnaissance : deux appareils trop semblables, ou événement déjà attribué : rien ne change', () => {
+  const refs = [...REFS, ref(5, 'Sèche-cheveux', 2000, 3 * MIN)];
+  assert.equal(reconnaitre([ev(2000, 3 * MIN)], refs)[0].etiquette, undefined);
+  const attribue: Evenement = { ...ev(2000, 3 * MIN), etiquette: { appareil: 4, nom: 'Four', couleur: null, signature: 99 } };
+  assert.deepEqual(reconnaitre([attribue], REFS)[0], attribue);
+  assert.deepEqual(reconnaitre([ev(2000, 3 * MIN)], []), [ev(2000, 3 * MIN)]);
 });

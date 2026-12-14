@@ -60,6 +60,8 @@ Chaque fois qu'un appareil s'allume puis s'éteint, la puissance totale fait une
 
 Le bouton **« C'est quoi ? »** (ou un clic sur le trait de la frise) attribue l'événement à un appareil : ceux de puissance proche sont proposés en premier, et on peut en créer un au passage. L'événement devient un exemple de plus pour cet appareil. Un événement attribué affiche le nom de l'appareil et sa couleur ; un clic permet de retirer l'attribution.
 
+**Reconnaissance automatique** : chaque événement non attribué d'au moins 250 VA (en dessous, réfrigérateur, éclairage, box… se ressemblent trop) est comparé à toutes les utilisations déjà attribuées (puissance à 15 % près, durée, cycles répétés ou non). S'il ressemble nettement à celles d'un appareil, et à celles d'aucun autre, cet appareil est proposé : le nom s'affiche en italique suivi d'un « ? », la barre de la frise est pâle et bordée de tirets. Un clic permet de **confirmer** (l'événement devient un exemple de plus, la reconnaissance s'affine) ou de choisir le bon appareil. Les propositions comptent dans la répartition par appareil. Plus vous attribuez d'événements, plus la reconnaissance est fiable.
+
 Limites : une impulsion de moins de 10 s est ignorée ; deux appareils qui démarrent en même temps donnent une seule marche ; la puissance est apparente (VA).
 
 ### Réglages

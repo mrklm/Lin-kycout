@@ -23,11 +23,18 @@ export async function ouvrirEtiquette(e: Evenement, description: string): Promis
   $('etiquette-evenement').textContent = description;
   $('etiquette-erreur').textContent = '';
   const etiquette = e.etiquette;
-  $('etiquette-actuelle').hidden = !etiquette;
-  $('etiquette-choix').hidden = !!etiquette;
-  $('etiquette-valider').hidden = !!etiquette;
-  $('t-etiquette').textContent = etiquette ? 'Événement attribué' : 'C’est quoi ?';
-  if (etiquette) {
+  const confirme = etiquette && !etiquette.auto;   // attribution enregistrée (une proposition automatique se confirme)
+  $('etiquette-actuelle').hidden = !confirme;
+  $('etiquette-choix').hidden = !!confirme;
+  $('etiquette-valider').hidden = !!confirme;
+  $('etiquette-auto').hidden = !etiquette?.auto;
+  $('t-etiquette').textContent = confirme ? 'Événement attribué' : etiquette?.auto ? 'Reconnu automatiquement' : 'C’est quoi ?';
+  if (etiquette?.auto) {
+    $('etiquette-auto-nom').replaceChildren(...(etiquette.couleur ? [pastille(etiquette.couleur)] : []), etiquette.nom);
+    const n = etiquette.ressemblances ?? 1;
+    $('etiquette-auto-n').textContent = `ressemble à ${n} utilisation${n > 1 ? 's' : ''} enregistrée${n > 1 ? 's' : ''}`;
+  }
+  if (confirme) {
     const nom = $('etiquette-nom');
     nom.replaceChildren(...(etiquette.couleur ? [pastille(etiquette.couleur)] : []), etiquette.nom);
     dialogue.showModal();
@@ -58,7 +65,7 @@ export async function ouvrirEtiquette(e: Evenement, description: string): Promis
     select.append(g);
   }
   select.append(new Option('Nouvel appareil…', NOUVEAU));
-  select.value = tries.length ? String(tries[0].id) : NOUVEAU;
+  select.value = etiquette?.auto ? String(etiquette.appareil) : tries.length ? String(tries[0].id) : NOUVEAU;
   $<HTMLInputElement>('etiquette-nom-nouveau').value = '';
   $<HTMLSelectElement>('etiquette-categorie').value = 'autre';
   majNouveau();
@@ -66,9 +73,13 @@ export async function ouvrirEtiquette(e: Evenement, description: string): Promis
 }
 
 function majNouveau(): void {
-  const nouveau = $<HTMLSelectElement>('etiquette-appareil').value === NOUVEAU;
+  const valeur = $<HTMLSelectElement>('etiquette-appareil').value;
+  const nouveau = valeur === NOUVEAU;
   $('etiquette-nouveau').hidden = !nouveau;
   $<HTMLInputElement>('etiquette-nom-nouveau').required = nouveau;
+  // proposition automatique gardée : « Confirmer » ; autre choix : « Enregistrer »
+  const auto = courant?.etiquette?.auto && valeur === String(courant.etiquette.appareil);
+  $('etiquette-valider').textContent = auto ? 'Confirmer' : 'Enregistrer';
 }
 
 async function valider(): Promise<void> {

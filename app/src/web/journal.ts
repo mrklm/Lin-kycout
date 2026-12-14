@@ -13,7 +13,8 @@ export interface FormatsJournal {
 
 export function infosEvenement(e: Evenement, f: FormatsJournal): string[] {
   return [
-    `${f.heure(e.debut)} → ${e.enCours ? 'en cours' : f.heure(e.fin)}${e.etiquette ? ` · ${e.etiquette.nom}` : ''}`,
+    `${f.heure(e.debut)} → ${e.enCours ? 'en cours' : f.heure(e.fin)}${e.etiquette ? ` · ${e.etiquette.nom}${e.etiquette.auto ? ' ?' : ''}` : ''}`,
+    ...(e.etiquette?.auto ? ['Reconnu automatiquement, à confirmer'] : []),
     `Puissance : ${f.va(e.puissance)}`,
     `Fonctionnement : ${f.duree(e.duree)}${e.cycles > 1 ? ` en ${e.cycles} cycles` : ''}`,
     `Énergie : ≈ ${f.energie(e.energie)}`,
@@ -146,9 +147,9 @@ export function dessinerFrise(
       const g = el('g', { class: e.cycles > 1 ? 'evenement serie' : 'evenement' }, svg);
       const barre = el('rect', {
         x: x1, y: yc - hb / 2, width: x2 - x1, height: hb, rx: 2,
-        class: l.attribue ? 'serie-ligne' : 'couloir-non-attribue',
+        class: !l.attribue ? 'couloir-non-attribue' : e.etiquette?.auto ? 'serie-ligne auto' : 'serie-ligne',
       }, g);
-      if (l.couleur) barre.style.fill = l.couleur;
+      if (l.couleur) { barre.style.fill = l.couleur; barre.style.stroke = l.couleur; }
       const cible = el('rect', { x: x1 - 3, y: yc - hauteur / 2, width: x2 - x1 + 6, height: hauteur, class: 'zone-survol' }, g);
       const survol = (ev: PointerEvent) => afficherInfo(infosEvenement(e, f), ev.clientX, ev.clientY);
       cible.addEventListener('pointermove', survol);

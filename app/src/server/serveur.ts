@@ -7,7 +7,7 @@ import type { Apprentissage, Direct, Logement, Repartition, ReglagesLogement, Pl
 import { deduirePlages } from './plages.ts';
 import { fusionnerLogement, lireLogement } from './logement.ts';
 import { construireRepartition } from './repartition.ts';
-import { etiqueter, evenementsApprentissage, lireFiche, lireSignature } from './appareils.ts';
+import { etiqueter, evenementsApprentissage, lireFiche, lireSignature, reconnaitre } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
 import { abonnementJour, consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
@@ -94,8 +94,11 @@ function jours(ctx: Contexte, de: string, a: string): Jour[] {
     .map(j => ({ ...j, talon: talons.get(j.jour) ?? null }));
 }
 
-/** Événements d'une journée, détectés dans les mesures brutes. */
-function journal(ctx: Contexte, jour: string, aujourdhui: string): Journal {
+/**
+ * Événements d'une journée, détectés dans les mesures brutes, attribués (signatures enregistrées)
+ * puis reconnus automatiquement d'après les utilisations déjà attribuées (`references`).
+ */
+function journal(ctx: Contexte, jour: string, aujourdhui: string, references = ctx.base.toutesSignatures()): Journal {
   const debut = debutJour(jour, ctx.config.fuseau);
   const fin = debutJour(ajouterJours(jour, 1), ctx.config.fuseau);
   const marge = 6 * H;   // pour voir ce qui était déjà allumé avant minuit, et ce qui s'éteint après
@@ -106,7 +109,9 @@ function journal(ctx: Contexte, jour: string, aujourdhui: string): Journal {
     seuil: OPTIONS_DETECTION.seuil,
     nbMesures: points.filter(p => p.ts >= debut && p.ts < fin).length,
     consoJour: jourCalcule ? Math.round((jourCalcule.hp + jourCalcule.hc) * 1000) / 1000 : null,
-    evenements: etiqueter(analyser(points, debut, fin, jour === aujourdhui), ctx.base.signaturesEntre(debut - 60_000, fin + 60_000)),
+    evenements: reconnaitre(
+      etiqueter(analyser(points, debut, fin, jour === aujourdhui), ctx.base.signaturesEntre(debut - 60_000, fin + 60_000)),
+      references),
   };
 }
 
@@ -340,7 +345,8 @@ async function apiLecture(ctx: Contexte, url: URL, res: ServerResponse): Promise
       }
       const n = entierBorne(url.searchParams.get('jours'), 1, 1, 31);
       const fin = jour > aujourdhui ? aujourdhui : jour;
-      const journaux = Array.from({ length: n }, (_, i) => journal(ctx, ajouterJours(fin, i - n + 1), aujourdhui));
+      const references = ctx.base.toutesSignatures();
+      const journaux = Array.from({ length: n }, (_, i) => journal(ctx, ajouterJours(fin, i - n + 1), aujourdhui, references));
       const r: Repartition = construireRepartition(journaux, ctx.base.appareils());
       return envoyerJson(res, 200, r);
     }

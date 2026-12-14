@@ -596,12 +596,17 @@ function dessinerJournal(): void {
     const td = document.createElement('td');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = e.etiquette ? 'quoi bascule appareil-nom' : 'quoi bascule';
-    if (e.etiquette?.couleur) b.replaceChildren(pastille(e.etiquette.couleur), e.etiquette.nom);
-    else b.textContent = e.etiquette ? e.etiquette.nom : 'C’est quoi ?';
-    b.setAttribute('aria-label', e.etiquette
-      ? `${e.etiquette.nom} : modifier l’attribution de l’événement de ${fHeure.format(e.debut)}`
-      : `Attribuer l’événement de ${fHeure.format(e.debut)} à un appareil`);
+    const et = e.etiquette;
+    b.className = !et ? 'quoi bascule' : et.auto ? 'quoi bascule appareil-nom auto' : 'quoi bascule appareil-nom';
+    const nom = et ? `${et.nom}${et.auto ? ' ?' : ''}` : 'C’est quoi ?';
+    if (et?.couleur) b.replaceChildren(pastille(et.couleur), nom);
+    else b.textContent = nom;
+    b.setAttribute('aria-label', !et
+      ? `Attribuer l’événement de ${fHeure.format(e.debut)} à un appareil`
+      : et.auto
+        ? `Probablement ${et.nom} (reconnu automatiquement) : confirmer ou corriger l’événement de ${fHeure.format(e.debut)}`
+        : `${et.nom} : modifier l’attribution de l’événement de ${fHeure.format(e.debut)}`);
+    if (et?.auto) b.title = 'Reconnu automatiquement : cliquez pour confirmer ou corriger';
     b.addEventListener('click', () => attribuer(e));
     td.append(b);
     tr.append(td);

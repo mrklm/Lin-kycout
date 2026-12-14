@@ -328,6 +328,13 @@ export class Base {
       WHERE s.debut >= ? AND s.debut < ? ORDER BY s.debut`).all(de, a) as unknown as (Signature & { nom: string; couleur: string | null })[];
   }
 
+  /** Toutes les signatures, avec le nom et la couleur de leur appareil (références de la reconnaissance). */
+  toutesSignatures(): (Signature & { nom: string; couleur: string | null })[] {
+    return this.db.prepare(`
+      SELECT s.*, a.nom, a.couleur FROM signatures s JOIN appareils a ON a.id = s.appareil
+      ORDER BY s.debut`).all() as unknown as (Signature & { nom: string; couleur: string | null })[];
+  }
+
   supprimerSignature(id: number): boolean {
     return Number(this.db.prepare('DELETE FROM signatures WHERE id = ?').run(id).changes) > 0;
   }

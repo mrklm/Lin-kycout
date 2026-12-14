@@ -102,12 +102,17 @@ export interface Evenement {
   etiquette?: Etiquette;  // appareil attribué (journal uniquement)
 }
 
-/** Appareil attribué à un événement, par une signature enregistrée au même instant. */
+/**
+ * Appareil attribué à un événement : par une signature enregistrée au même instant,
+ * ou reconnu automatiquement (`auto`) parce qu'il ressemble aux utilisations déjà attribuées.
+ */
 export interface Etiquette {
   appareil: number;
   nom: string;
   couleur: string | null;   // #RRGGBB choisie pour l'appareil, null = couleur du thème
-  signature: number;
+  signature: number;        // signature enregistrée ; si `auto`, la plus ressemblante
+  auto?: boolean;           // reconnu automatiquement, à confirmer
+  ressemblances?: number;   // si `auto` : nombre d'utilisations enregistrées qui lui ressemblent
 }
 
 export interface Journal {

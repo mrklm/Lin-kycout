@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-14
+
+### Ajouté
+- Reconnaissance automatique des appareils : un événement non attribué d'au moins 250 VA qui ressemble nettement aux utilisations déjà attribuées d'un appareil (puissance à 15 % près, durée, cycles) lui est proposé, sauf si un autre appareil lui ressemble autant. Proposition « à confirmer » : nom en italique suivi d'un « ? » dans le journal, barre pâle bordée de tirets sur la frise ; un clic la confirme ou la corrige. Comptée dans la répartition.
+
 ## [0.20.0] - 2026-12-14
 
 ### Ajouté

@@ -121,6 +121,7 @@
         <li>En bas, en italique : les événements pas encore attribués, rangés par tranche de puissance. La puissance de chaque événement s'affiche au survol.</li>
         <li>Sont détectées les marches d'au moins 80 VA confirmées sur 10 s ; deux appareils qui démarrent en même temps donnent une seule marche. L'énergie est estimée (puissance × durée).</li>
         <li>« C'est quoi ? » (ou un clic sur la frise) attribue l'événement à un appareil, existant ou créé au passage ; un nouveau clic permet de retirer l'attribution.</li>
+        <li><strong>Reconnaissance automatique</strong> : un événement d'au moins 250 VA qui ressemble nettement aux utilisations déjà attribuées d'un appareil (même puissance à 15 % près, durée et cycles comparables) lui est proposé. En dessous, réfrigérateur, éclairage, box… se ressemblent trop : à attribuer à la main. Il s'affiche en italique avec un « ? », et en barre pâle bordée de tirets sur la frise. Un clic permet de le confirmer (il devient un exemple de plus et améliore la reconnaissance) ou de choisir le bon appareil. Si deux appareils se ressemblent trop, rien n'est proposé. Les propositions comptent dans la répartition par appareil.</li>
       </ul>
     </details>
 
@@ -256,6 +257,7 @@
         <p class="petit">Attribué à <strong id="etiquette-nom"></strong>.</p>
         <button type="button" class="bascule" id="etiquette-retirer">Retirer l'attribution</button>
       </div>
+      <p class="petit" id="etiquette-auto" hidden>Probablement <strong id="etiquette-auto-nom"></strong> (<span id="etiquette-auto-n"></span>). Confirmez, ou choisissez le bon appareil.</p>
       <div id="etiquette-choix">
         <label class="ligne-champ" for="etiquette-appareil">Appareil
           <select id="etiquette-appareil"></select>

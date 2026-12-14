@@ -363,6 +363,7 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 }
 .quoi { font: inherit; font-size: .75rem; min-height: 24px; padding: 1px 8px; }
 #tab-journal .appareil-nom { color: var(--panel-link); border-color: var(--panel-link); background: none; }
+#tab-journal .appareil-nom.auto { border-style: dashed; font-style: italic; color: var(--panel-fg); border-color: var(--doux); }
 #tab-journal td:last-child { text-align: left; }
 .graphique .evenement .zone-survol { cursor: pointer; }
 
@@ -436,3 +437,6 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 /* Réglages → Logement : case « Option heures creuses » */
 .ligne-case { display: flex; gap: 8px; align-items: center; font-size: .85rem; }
 .ligne-case input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+
+/* Reconnu automatiquement (à confirmer) : barre pâle bordée de tirets */
+.graphique .evenement rect.serie-ligne.auto { fill-opacity: .35; stroke: var(--chart-line); stroke-width: 1; stroke-dasharray: 3 2; opacity: 1; }

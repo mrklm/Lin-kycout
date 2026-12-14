@@ -73,3 +73,73 @@ export function etiqueter(evenements: Evenement[], signatures: (Signature & { no
     return { ...e, etiquette: { appareil: s.appareil, nom: s.nom, couleur: s.couleur ?? null, signature: s.id } };
   });
 }
+
+export interface OptionsReconnaissance {
+  puissanceMin: number;  // VA : en dessous, pas de reconnaissance (réfrigérateur, éclairage, box… se ressemblent tous)
+  tolerance: number;     // part (0..1) d'écart de puissance admis avec une utilisation enregistrée
+  toleranceMin: number;  // VA : écart toujours admis
+  rapportDuree: number;  // un rapport de durées de cette valeur compte autant que l'écart de puissance maximal
+  ecartMax: number;      // au-delà, l'événement ne ressemble pas à l'utilisation
+  marge: number;         // écart minimal avec le deuxième appareil le plus proche (sinon : doute, pas de proposition)
+}
+
+export const OPTIONS_RECONNAISSANCE: OptionsReconnaissance = {
+  puissanceMin: 250,
+  tolerance: 0.15,
+  toleranceMin: 60,
+  rapportDuree: 3,
+  ecartMax: 1.2,
+  marge: 0.4,
+};
+
+/**
+ * Écart entre un événement et une utilisation enregistrée (0 = identiques), null si la puissance diffère trop.
+ * Compte la puissance, la durée (en rapport : 2 min contre 4 min pèse comme 20 min contre 40 min)
+ * et le type de fonctionnement (cycles répétés ou non).
+ */
+export function ecartUtilisation(e: Evenement, s: Signature, o: OptionsReconnaissance = OPTIONS_RECONNAISSANCE): number | null {
+  const ecartPuissance = Math.abs(e.puissance - s.puissance) / Math.max(o.toleranceMin, o.tolerance * s.puissance);
+  if (ecartPuissance > 1) return null;
+  // en cours : la durée n'est pas encore connue, seul un dépassement compte
+  const rapport = e.enCours && e.duree < s.duree ? 1 : Math.max(e.duree, 1) / Math.max(s.duree, 1);
+  const ecartDuree = Math.abs(Math.log(rapport)) / Math.log(o.rapportDuree);
+  const ecartCycles = (e.cycles > 1) !== (s.cycles > 1) ? 0.5 : 0;
+  return ecartPuissance * 0.6 + ecartDuree + ecartCycles;
+}
+
+/**
+ * Reconnaissance automatique : propose pour chaque événement non attribué l'appareil dont une utilisation
+ * enregistrée lui ressemble le plus, si la ressemblance est nette et sans concurrence d'un autre appareil.
+ * Les événements déjà attribués (signature au même instant) ne changent pas.
+ */
+export function reconnaitre(
+  evenements: Evenement[], references: (Signature & { nom: string; couleur: string | null })[],
+  o: OptionsReconnaissance = OPTIONS_RECONNAISSANCE,
+): Evenement[] {
+  if (!references.length) return evenements;
+  return evenements.map(e => {
+    if (e.etiquette || e.puissance < o.puissanceMin) return e;
+    // meilleur écart par appareil
+    const parAppareil = new Map<number, { ecart: number; ref: (typeof references)[number]; proches: number }>();
+    for (const s of references) {
+      const ecart = ecartUtilisation(e, s, o);
+      if (ecart === null) continue;
+      const a = parAppareil.get(s.appareil);
+      const proche = ecart <= o.ecartMax ? 1 : 0;
+      if (!a) parAppareil.set(s.appareil, { ecart, ref: s, proches: proche });
+      else {
+        a.proches += proche;
+        if (ecart < a.ecart) { a.ecart = ecart; a.ref = s; }
+      }
+    }
+    const classes = [...parAppareil.values()].sort((x, y) => x.ecart - y.ecart);
+    const [premier, second] = classes;
+    if (!premier || premier.ecart > o.ecartMax) return e;
+    if (second && second.ecart - premier.ecart < o.marge) return e;   // deux appareils possibles : on ne tranche pas
+    const r = premier.ref;
+    return {
+      ...e,
+      etiquette: { appareil: r.appareil, nom: r.nom, couleur: r.couleur ?? null, signature: r.id, auto: true, ressemblances: premier.proches },
+    };
+  });
+}
