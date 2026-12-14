@@ -44,13 +44,14 @@ export interface Contexte {
   demarrage: number;
   defautsLogement?: Logement;   // valeurs du .env, mémorisées au démarrage
   nomLogement?: string;
+  heuresCreuses?: boolean;
 }
 
 const CLE_LOGEMENT = 'logement';
 
 /** Profil du logement en vigueur : enregistré dans la base, sinon valeurs du .env. */
 function logement(ctx: Contexte): ReglagesLogement {
-  ctx.defautsLogement ??= { nom: '', prix: { ...ctx.config.prix }, seuils: { ...ctx.config.seuils } };
+  ctx.defautsLogement ??= { nom: '', heuresCreuses: true, prix: { ...ctx.config.prix }, seuils: { ...ctx.config.seuils } };
   const enregistre = ctx.base.reglage(CLE_LOGEMENT);
   const valeurs = fusionnerLogement(ctx.defautsLogement, enregistre);
   return { valeurs, defauts: ctx.defautsLogement, personnalise: valeurs !== ctx.defautsLogement };
@@ -62,6 +63,7 @@ function appliquerLogement(ctx: Contexte): ReglagesLogement {
   ctx.config.prix = { ...r.valeurs.prix };
   ctx.config.seuils = { ...r.valeurs.seuils };
   ctx.nomLogement = r.valeurs.nom;
+  ctx.heuresCreuses = r.valeurs.heuresCreuses;
   return r;
 }
 
@@ -126,6 +128,7 @@ function direct(ctx: Contexte): Direct {
   return {
     maintenant,
     logement: ctx.nomLogement ?? '',
+    heuresCreuses: ctx.heuresCreuses ?? true,
     mesure: collecteur.derniere,
     capteur: collecteur.etat,
     isousc: collecteur.isousc,

@@ -432,3 +432,7 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
   .supprimer { padding: 8px 10px; }
   .infobulle { font-size: .9rem; }
 }
+
+/* Réglages → Logement : case « Option heures creuses » */
+.ligne-case { display: flex; gap: 8px; align-items: center; font-size: .85rem; }
+.ligne-case input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }

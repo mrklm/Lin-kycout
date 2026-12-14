@@ -4,7 +4,7 @@ import type { Logement } from '../src/commun/api.ts';
 import { Base } from '../src/server/base.ts';
 import { fusionnerLogement, lireLogement } from '../src/server/logement.ts';
 
-const defauts: Logement = { nom: '', prix: { hp: 0.2142, hc: 0.1589, abonnementMensuel: 19.88 }, seuils: { attention: 4500, alerte: 7000 } };
+const defauts: Logement = { nom: '', heuresCreuses: true, prix: { hp: 0.2142, hc: 0.1589, abonnementMensuel: 19.88 }, seuils: { attention: 4500, alerte: 7000 } };
 
 test('logement : nom nettoyé, prix et seuils vérifiés', () => {
   assert.deepEqual(lireLogement({ ...defauts, nom: '  Ma   maison ' }), { ...defauts, nom: 'Ma maison' });
@@ -15,6 +15,16 @@ test('logement : nom nettoyé, prix et seuils vérifiés', () => {
   assert.equal(typeof lireLogement({ ...defauts, seuils: { attention: 8000, alerte: 7000 } }), 'string');
   assert.equal(typeof lireLogement({ nom: 'X' }), 'string');
   assert.deepEqual(lireLogement({ ...defauts, seuils: { attention: 4500.4, alerte: 7000 } }), defauts);
+});
+
+test('logement : option heures creuses', () => {
+  // décochée : un seul prix, celui des heures creuses suit (même invalide ou absent)
+  assert.deepEqual(lireLogement({ ...defauts, heuresCreuses: false, prix: { hp: 0.2, hc: 'x', abonnementMensuel: 10 } }),
+    { ...defauts, heuresCreuses: false, prix: { hp: 0.2, hc: 0.2, abonnementMensuel: 10 } });
+  assert.equal(typeof lireLogement({ ...defauts, heuresCreuses: 'non' }), 'string');
+  // profil enregistré avant l'option : heures creuses
+  const { heuresCreuses: _, ...ancien } = defauts;
+  assert.deepEqual(fusionnerLogement(defauts, JSON.stringify({ ...ancien, nom: 'A' })), { ...defauts, nom: 'A' });
 });
 
 test('logement : valeurs enregistrées par-dessus les valeurs par défaut', () => {

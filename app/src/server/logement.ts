@@ -1,4 +1,4 @@
-// Profil du logement : nom affiché, prix du contrat et seuils de puissance.
+// Profil du logement : nom affiché, option heures creuses, prix du contrat et seuils de puissance.
 // Saisi dans le tableau de bord et conservé dans la base (jamais dans le code ni dans le dépôt).
 // Les valeurs du fichier .env servent de valeurs par défaut.
 // Fonctions pures, testées dans test/logement.test.ts.
@@ -18,7 +18,11 @@ export function lireLogement(v: unknown): Logement | string {
   if (!objet(v) || !objet(v.prix) || !objet(v.seuils)) return 'Données invalides';
   const nom = typeof v.nom === 'string' ? v.nom.trim().replace(/\s+/g, ' ') : '';
   if (nom.length > NOM_LOGEMENT_MAX) return `Le nom ne doit pas dépasser ${NOM_LOGEMENT_MAX} caractères`;
-  const { hp, hc, abonnementMensuel } = v.prix;
+  // absent (profil enregistré avant la 0.19.0) = option heures creuses
+  const heuresCreuses = v.heuresCreuses ?? true;
+  if (typeof heuresCreuses !== 'boolean') return 'Option heures creuses invalide';
+  const { hp, abonnementMensuel } = v.prix;
+  const hc = heuresCreuses ? v.prix.hc : hp;   // sans heures creuses : un seul prix, partout
   if (!nombre(hp, PRIX_MAX) || !nombre(hc, PRIX_MAX)) return `Prix du kWh invalide (0 à ${PRIX_MAX} €)`;
   if (!nombre(abonnementMensuel, ABONNEMENT_MAX)) return `Abonnement invalide (0 à ${ABONNEMENT_MAX} € par mois)`;
   const { attention, alerte } = v.seuils;
@@ -26,6 +30,7 @@ export function lireLogement(v: unknown): Logement | string {
   if (attention > alerte) return 'Le seuil d’attention doit être inférieur au seuil d’alerte';
   return {
     nom,
+    heuresCreuses,
     prix: { hp, hc, abonnementMensuel },
     seuils: { attention: Math.round(attention), alerte: Math.round(alerte) },
   };

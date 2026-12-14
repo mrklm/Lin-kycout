@@ -38,6 +38,7 @@ export interface EtatCapteur {
 /** Profil du logement (Réglages → Logement). */
 export interface Logement {
   nom: string;                                  // '' = aucun nom affiché
+  heuresCreuses: boolean;                       // false = prix unique (option Base) : pas d'indicateur HP / HC
   prix: Prix;
   seuils: { attention: number; alerte: number };  // VA
 }
@@ -52,6 +53,7 @@ export interface ReglagesLogement {
 export interface Direct {
   maintenant: number;
   logement: string;   // nom du logement, '' si aucun
+  heuresCreuses: boolean;   // option heures creuses du contrat (Réglages → Logement)
   mesure: Mesure | null;
   capteur: EtatCapteur;
   isousc: number | null;

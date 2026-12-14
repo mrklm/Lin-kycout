@@ -85,6 +85,8 @@ function majDirect(d: Direct): void {
   // Période tarifaire
   // LED de période tarifaire, à droite du titre
   const periode = $('periode');
+  const hc = d.heuresCreuses;
+  periode.hidden = !hc;   // contrat sans heures creuses : pas d'indicateur
   const etatPeriode = m ? (m.ptec.startsWith('HC') ? 'hc' : 'hp') : 'inconnue';
   periode.dataset.periode = etatPeriode;
   libellePeriode = etatPeriode === 'hc' ? 'Heures creuses en cours'
@@ -123,7 +125,10 @@ function majDirect(d: Direct): void {
   const a = d.aujourdhui;
   texte('auj-kwh', kwh(a.hp + a.hc));
   majCout('auj-cout', a);
-  texte('auj-detail', `HP ${kwh(a.hp)} · HC ${kwh(a.hc)}${a.partiel ? ' · mesure incomplète' : ''}`);
+  const detail = (c: Conso & { partiel: boolean }) => [hc ? `HP ${kwh(c.hp)} · HC ${kwh(c.hc)}` : '', c.partiel ? 'mesure incomplète' : '']
+    .filter(Boolean).join(' · ');
+  texte('auj-detail', detail(a));
+  ($('auj-barre-hc').parentElement as HTMLElement).hidden = !hc;
   const t = a.hp + a.hc;
   ($('auj-barre-hc') as HTMLElement).style.flexGrow = String(t ? a.hc / t : 0);
   ($('auj-barre-hp') as HTMLElement).style.flexGrow = String(t ? a.hp / t : 0);
@@ -132,7 +137,7 @@ function majDirect(d: Direct): void {
   if (d.hier) {
     texte('hier-kwh', kwh(d.hier.hp + d.hier.hc));
     majCout('hier-cout', d.hier);
-    texte('hier-detail', `HP ${kwh(d.hier.hp)} · HC ${kwh(d.hier.hc)}${d.hier.partiel ? ' · mesure incomplète' : ''}`);
+    texte('hier-detail', detail(d.hier));
   } else {
     texte('hier-kwh', '–');
     texte('hier-cout', '');
@@ -149,7 +154,7 @@ function majDirect(d: Direct): void {
 
   dessinerVueCirculaire();
   const abo = d.prix.abonnementMensuel;
-  texte('note-prix', `Coûts estimés avec les prix actuels : HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh TTC`
+  texte('note-prix', `Coûts estimés avec les prix actuels : ${hc ? `HP ${nb4.format(d.prix.hp)} €/kWh, HC ${nb4.format(d.prix.hc)} €/kWh` : `${nb4.format(d.prix.hp)} €/kWh`} TTC`
     + (abo > 0
       ? `, abonnement ${euros.format(abo)} par mois compris (${euros.format(abo * 12 / 365)} par jour).`
       : ', abonnement non compris.')

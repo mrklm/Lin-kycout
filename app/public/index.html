@@ -130,7 +130,7 @@
       <ul class="petit">
         <li><strong>Général</strong> : affichage, thème, prix utilisés, diagnostic.</li>
         <li><strong>Appareils</strong> : fiches (nom, catégorie, couleur) et apprentissage. Cliquez sur « Commencer », allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple de l'appareil. Un nouvel appareil reçoit une couleur de la famille de sa catégorie (bleu pour l'eau chaude, rouge pour la cuisine…), modifiable dans le nuancier.</li>
-        <li><strong>Logement</strong> : nom du logement, prix du contrat et seuils de puissance, enregistrés sur le serveur ; à défaut, les valeurs du fichier .env.</li>
+        <li><strong>Logement</strong> : nom du logement, option heures creuses (décochée : un seul prix du kWh et pas d'indicateur HP / HC), prix du contrat et seuils de puissance, enregistrés sur le serveur ; à défaut, les valeurs du fichier .env.</li>
       </ul>
     </details>
   </div>
@@ -168,10 +168,11 @@
           <input id="logement-nom" type="text" maxlength="40" autocomplete="off" placeholder="facultatif">
         </label>
         <h3>Contrat (TTC)</h3>
-        <label class="ligne-champ" for="logement-hp">Heures pleines (€/kWh)
+        <label class="ligne-case"><input id="logement-option-hc" type="checkbox"> Option heures creuses (HP / HC)</label>
+        <label class="ligne-champ" for="logement-hp"><span id="logement-hp-libelle">Heures pleines (€/kWh)</span>
           <input id="logement-hp" type="text" inputmode="decimal" required>
         </label>
-        <label class="ligne-champ" for="logement-hc">Heures creuses (€/kWh)
+        <label class="ligne-champ" for="logement-hc" id="logement-hc-ligne">Heures creuses (€/kWh)
           <input id="logement-hc" type="text" inputmode="decimal" required>
         </label>
         <label class="ligne-champ" for="logement-abonnement">Abonnement (€/mois, 0 = non compté)

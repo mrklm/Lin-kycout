@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.19.0] - 2026-12-14
+
+### Ajouté
+- Réglages → Logement : case « Option heures creuses ». Décochée : un seul prix du kWh, plus d'indicateur HP / HC dans l'en-tête ni de détail HP / HC dans les tuiles. Les profils déjà enregistrés gardent l'option heures creuses.
+
 ## [0.18.0] - 2026-12-14
 
 ### Ajouté
