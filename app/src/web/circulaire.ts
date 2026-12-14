@@ -11,17 +11,17 @@ import { afficherInfo, el, masquerInfo } from './graphiques.js';
 /**
  * Ligne de texte du centre : `valeur` (grand chiffre), `detail` (moyen, gras), `libelle` (petit, discret),
  * `hphc` (« HP … – HC … » dans les couleurs des séries), `espace` (blanc entre deux groupes).
+ * `echelle` agrandit ou réduit une ligne (1 = taille normale de son style) ; `unite` suit une valeur, en petit.
  */
 export type LigneCentre =
-  | { style: 'valeur' | 'detail' | 'libelle'; texte: string }
-  | { style: 'hphc'; hp: string; hc: string }
-  | { style: 'espace' };
+  | { style: 'valeur' | 'detail' | 'libelle'; texte: string; unite?: string; echelle?: number }
+  | { style: 'hphc'; hp: string; hc: string; echelle?: number }
+  | { style: 'espace'; echelle?: number };
 
 export interface DonneesCirculaire {
   energie: Energie;
   jour: { hp: number; hc: number };
   centre: LigneCentre[];
-  page: { numero: number; total: number };   // points sous le texte (numero à partir de 0)
   flechesDedans: boolean;                     // les boutons ◁ ▷ sont de part et d'autre du centre
   formats: {
     heure: (t: number) => string;
@@ -155,24 +155,24 @@ export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire)
 }
 
 /** Taille des boutons ◁ ▷ (px) pour un centre de rayon r : partagée avec app.ts. */
-export const tailleFleche = (r: number) => Math.round(Math.min(30, Math.max(16, r * 0.2)));
+export const tailleFleche = (r: number) => Math.round(Math.min(20, Math.max(11, r * 0.133)));
 
 /** Texte du centre, centré verticalement ; une ligne trop longue est réduite pour tenir dans le cercle. */
 function dessinerCentre(svg: SVGSVGElement, cx: number, cy: number, r: number, d: DonneesCirculaire): void {
   const taille = Math.max(22, r * 0.42);
-  const brut = (l: LigneCentre) => l.style === 'valeur' ? taille
-    : l.style === 'detail' ? Math.max(12, taille * 0.38)
+  // petit centre (téléphone) : espaces resserrés, pour que les lignes du bas ne frôlent pas l'anneau
+  const echelle = (l: LigneCentre) => l.style === 'espace' && !d.flechesDedans ? Math.min(l.echelle ?? 1, 1.5) : l.echelle ?? 1;
+  const brut = (l: LigneCentre) => echelle(l) * (l.style === 'valeur' ? taille
+    : l.style === 'detail' || l.style === 'hphc' ? Math.max(12, taille * 0.38)
       : l.style === 'espace' ? taille * 0.16
-        : Math.max(10, taille * 0.27);
+        : Math.max(10, taille * 0.27));
   const interligne = (l: LigneCentre) => (l.style === 'valeur' ? 1.05 : 1.35);
-  const rp = Math.max(2.5, r * 0.016);           // rayon d'un point de pagination
-  const points = d.page.total > 1 ? rp * 5.5 : 0;   // place réservée aux points
   // trop de lignes pour le cercle : tout est réduit dans la même proportion
   const hauteurBrute = d.centre.reduce((s, l) => s + brut(l) * interligne(l), 0);
-  const k = Math.min(1, (r * 1.62 - points) / hauteurBrute);
+  const k = Math.min(1, (r * 1.62) / hauteurBrute);
   const corps = (l: LigneCentre) => brut(l) * k;
   const hauteur = (l: LigneCentre) => corps(l) * interligne(l);
-  const total = d.centre.reduce((s, l) => s + hauteur(l), 0) + points;
+  const total = d.centre.reduce((s, l) => s + hauteur(l), 0);
   // largeur disponible : corde du cercle, et entre les boutons s'ils sont dans le centre
   const entreFleches = d.flechesDedans ? 2 * (r * 0.84 - tailleFleche(r) / 2 - 4) : Infinity;
   let y = cy - total / 2;
@@ -192,19 +192,14 @@ function dessinerCentre(svg: SVGSVGElement, cx: number, cy: number, r: number, d
         el('tspan', { class: 'centre-hc' }, t).textContent = `HC ${l.hc}`;
       } else {
         t.textContent = l.texte;
+        if (l.style === 'valeur' && l.unite) {
+          el('tspan', { class: 'centre-unite', 'font-size': (fs * 0.36).toFixed(1), dx: (fs * 0.12).toFixed(1) }, t).textContent = l.unite;
+        }
       }
       // trop large : police réduite pour tenir dans le cercle
       const mesure = t.getComputedTextLength();
       if (mesure > largeur) t.setAttribute('font-size', Math.max(7, (fs * largeur) / mesure).toFixed(1));
     }
     y += h;
-  }
-  // Points de pagination : le point plein indique la page affichée
-  if (points) {
-    const ecart = rp * 4.4, y0 = y + points / 2 + 2;
-    const x0 = cx - ((d.page.total - 1) * ecart) / 2;
-    for (let i = 0; i < d.page.total; i++) {
-      el('circle', { cx: x0 + i * ecart, cy: y0, r: i === d.page.numero ? rp * 1.4 : rp, class: i === d.page.numero ? 'centre-point actif' : 'centre-point' }, svg);
-    }
   }
 }

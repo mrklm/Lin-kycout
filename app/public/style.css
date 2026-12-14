@@ -201,21 +201,21 @@ button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-v
 .graphique .centre-libelle { fill: var(--doux); }
 .graphique .centre-hp { fill: var(--serie-hp); font-weight: 600; }
 .graphique .centre-hc { fill: var(--serie-hc); font-weight: 600; }
-.graphique .centre-point { fill: var(--doux); fill-opacity: .45; }
-.graphique .centre-point.actif { fill: var(--panel-fg); fill-opacity: 1; }
+.graphique .centre-unite { fill: var(--doux); font-weight: 600; }
 
 /* Vue circulaire : boutons ◁ ▷ qui changent l'affichage du centre */
 #g-circulaire { position: relative; touch-action: pan-y; }
 .fleche-centre {
   position: absolute; z-index: 1; display: grid; place-items: center;
-  width: calc(var(--fleche, 22px) + 12px); height: calc(var(--fleche, 22px) * 1.2 + 12px);
-  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--chart-line); cursor: pointer;
+  width: calc(var(--fleche, 15px) + 12px); height: calc(var(--fleche, 15px) * 1.2 + 12px);
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--chart-line); cursor: pointer; opacity: .7;
   /* par défaut (petit écran) : dans les coins du bas, hors de l'horloge */
   bottom: 4px;
 }
 .fleche-centre.precedent { left: 4px; }
 .fleche-centre.suivant { right: 4px; }
-.fleche-centre svg { width: var(--fleche, 22px); height: calc(var(--fleche, 22px) * 1.2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fleche-centre svg { width: var(--fleche, 15px); height: calc(var(--fleche, 15px) * 1.2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fleche-centre:hover, .fleche-centre:focus-visible { opacity: 1; }
 .fleche-centre:hover svg, .fleche-centre:focus-visible svg { fill: currentColor; fill-opacity: .25; }
 .fleche-centre:focus-visible { outline: 2px solid var(--chart-line); outline-offset: 1px; }
 /* centre assez grand : de part et d'autre du texte */

@@ -373,8 +373,8 @@ function lignesCentre(d: Direct, papp: number | null): LigneCentre[] {
       const kva = d.isousc ? d.isousc * 200 : null;
       return [
         { style: 'libelle', texte: 'Pic du jour' },
-        { style: 'valeur', texte: p ? nb0.format(p.va) : '–' },
-        { style: 'libelle', texte: p ? `VA à ${fHeure.format(p.ts)}` : 'pas encore de mesure' },
+        { style: 'valeur', texte: p ? nb0.format(p.va) : '–', unite: p ? 'VA' : undefined },
+        { style: 'libelle', texte: p ? `à ${fHeure.format(p.ts)}` : 'pas encore de mesure' },
         ...(p && kva ? [{ style: 'espace' } as const, { style: 'libelle', texte: `${nb0.format((p.va / kva) * 100)} % des ${nb0.format(kva / 1000)} kVA souscrits` } as const] : []),
       ];
     }
@@ -384,8 +384,8 @@ function lignesCentre(d: Direct, papp: number | null): LigneCentre[] {
       const kwhAn = (t.va * 24 * 365) / 1000;
       return [
         { style: 'libelle', texte: t.jour === aujourdhuiLocal() ? 'Talon de cette nuit' : 'Talon de la nuit dernière' },
-        { style: 'valeur', texte: nb0.format(t.va) },
-        { style: 'libelle', texte: 'VA en permanence' },
+        { style: 'valeur', texte: nb0.format(t.va), unite: 'VA' },
+        { style: 'libelle', texte: 'en permanence' },
         { style: 'espace' },
         { style: 'libelle', texte: `≈ ${nb0.format(kwhAn)} kWh par an` },
         { style: 'detail', texte: `≈ ${nb0.format(kwhAn * prixMoyen(d))} € par an` },
@@ -405,12 +405,12 @@ function lignesCentre(d: Direct, papp: number | null): LigneCentre[] {
     default: {
       const a = d.aujourdhui;
       return [
-        { style: 'libelle', texte: 'VA en ce moment' },
-        { style: 'valeur', texte: papp === null ? '–' : nb0.format(papp) },
-        { style: 'espace' },
+        { style: 'libelle', texte: 'En ce moment' },
+        { style: 'valeur', texte: papp === null ? '–' : nb0.format(papp), unite: papp === null ? undefined : 'VA' },
+        { style: 'espace', echelle: 3 },   // sépare nettement le direct du bilan du jour
         { style: 'libelle', texte: 'Aujourd’hui' },
-        { style: 'detail', texte: bilan(a) },
-        ...hphc(a),
+        { style: 'detail', texte: bilan(a), echelle: 1.2 },
+        ...hphc(a).map(l => ({ ...l, echelle: 0.85 })),
       ];
     }
   }
@@ -429,7 +429,6 @@ function dessinerVueCirculaire(): void {
     energie,
     jour: direct.aujourdhui,
     centre: lignesCentre(direct, frais && m ? m.papp : null),
-    page: { numero: pages.indexOf(pageCentre), total: pages.length },
     flechesDedans: dedans,
     formats: {
       heure: t => fHeureCourte.format(t),
