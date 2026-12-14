@@ -36,7 +36,9 @@ Quatre affichages au choix (Réglages → Général → Affichage). Sur ordinate
 
 ![Vue circulaire](public/captures/circulaire.png)
 
-Une horloge des 24 dernières heures, minuit en haut. L'anneau extérieur montre l'énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur) ; l'anneau intérieur, la répartition HP/HC du jour ; le centre, la puissance en direct et le bilan du jour. Le petit triangle **▸** en haut à droite de la carte masque les tuiles du récapitulatif, pour ne garder que la barre du haut et l'horloge (**◂** les réaffiche).
+Une horloge des 24 dernières heures, minuit en haut. L'anneau extérieur montre l'énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur) ; l'anneau intérieur, la répartition HP/HC du jour. Le petit triangle **◂** en haut à droite de la carte affiche les tuiles du récapitulatif à côté de l'horloge (masquées par défaut, **▸** les masque).
+
+Au centre, les boutons **◁ ▷** (ou un glissé du doigt) font défiler huit affichages : en ce moment (puissance, bilan du jour, HP / HC), aujourd'hui comparé à hier à la même heure, mois en cours avec projection, coût de la puissance actuelle, appareil en marche, pic du jour, talon de nuit (et son coût sur un an), prochain changement de période (contrat heures creuses seulement). Le dernier affichage choisi est retenu.
 
 ### Répartition par appareil
 
@@ -182,7 +184,7 @@ npm run check     # vérification des types TypeScript
 
 | Adresse | Contenu |
 |---|---|
-| `GET /api/direct` | dernière mesure, état du capteur, bilans du jour, de la veille et du mois |
+| `GET /api/direct` | dernière mesure, état du capteur, bilans du jour, de la veille (entière et jusqu'à la même heure) et du mois, pic du jour, dernier talon de nuit |
 | `GET /api/puissance?plage=1h\|6h\|24h\|7j\|30j` | courbe de puissance (moyenne, min, max) |
 | `GET /api/jours?n=30` | consommation et talon de nuit par jour |
 | `GET /api/mois?n=12` | consommation par mois |

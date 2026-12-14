@@ -10,7 +10,7 @@ import { construireRepartition } from './repartition.ts';
 import { etiqueter, evenementsApprentissage, lireFiche, lireSignature, reconnaitre } from './appareils.ts';
 import { analyser, OPTIONS_DETECTION } from './evenements.ts';
 import type { Base } from './base.ts';
-import { abonnementJour, consoParJour, energieParIntervalle, parMois, total } from './calculs.ts';
+import { abonnementJour, consoParJour, cout, energieParIntervalle, parMois, total } from './calculs.ts';
 import type { Collecteur } from './collecteur.ts';
 import type { Config } from './config.ts';
 import { ajouterJours, debutJour, joursDansMois, partiesLocales } from './temps.ts';
@@ -137,6 +137,26 @@ function direct(ctx: Contexte): Direct {
     ? Math.round((tc.cout + tc.abonnement) / complets.length * joursDansMois(jour.slice(0, 7)) * 100) / 100
     : null;
 
+  // Hier, de minuit à la même heure qu'aujourd'hui (comparaison à durée égale)
+  const debutAuj = debutJour(jour, config.fuseau);
+  const debutHier = debutJour(hier, config.fuseau);
+  const ecoule = maintenant - debutAuj;
+  const ih = ctx.base.indexEntre(debutHier, debutHier + ecoule);
+  let hierMemeHeure: Direct['hierMemeHeure'] = null;
+  if (ih) {
+    const hp = Math.round(ih.p1 - ih.p0) / 1000, hc = Math.round(ih.c1 - ih.c0) / 1000;
+    hierMemeHeure = {
+      hp, hc, cout: cout(hp, hc, config.prix),
+      abonnement: Math.round(abonnementJour(config.prix) * (ecoule / J) * 10_000) / 10_000,
+      partiel: ih.nb < (ecoule / 60_000) * 0.95,
+    };
+  }
+
+  // Dernier talon de nuit : celui de cette nuit une fois 5 h passées, sinon celui de la veille
+  const talons = ctx.base.talons(hier, jour);
+  const jourTalon = partiesLocales(maintenant, config.fuseau).heure >= 5 && talons.has(jour) ? jour : hier;
+  const vaTalon = talons.get(jourTalon);
+
   return {
     maintenant,
     logement: ctx.nomLogement ?? '',
@@ -151,6 +171,9 @@ function direct(ctx: Contexte): Direct {
       : { hp: 0, hc: 0, cout: 0, abonnement: Math.round(abonnementJour(config.prix) * 10_000) / 10_000, partiel: true },
     hier: jHier ? { hp: jHier.hp, hc: jHier.hc, cout: jHier.cout, abonnement: jHier.abonnement, partiel: jHier.partiel } : null,
     mois: { ...mois, projection },
+    hierMemeHeure,
+    pic: ctx.base.pic(jour),
+    talon: vaTalon === undefined ? null : { va: vaTalon, jour: jourTalon },
   };
 }
 

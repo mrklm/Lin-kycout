@@ -63,6 +63,9 @@ export interface Direct {
   aujourdhui: Conso & { partiel: boolean };
   hier: (Conso & { partiel: boolean }) | null;
   mois: Conso & { projection: number | null };
+  hierMemeHeure: (Conso & { partiel: boolean }) | null;  // hier, de minuit à la même heure qu'aujourd'hui
+  pic: { va: number; ts: number } | null;                // puissance maximale du jour (VA, minute)
+  talon: { va: number; jour: string } | null;            // dernier talon de nuit mesuré (VA)
 }
 
 export interface PointPuissance {

@@ -193,6 +193,21 @@ export class Base {
     return lignes as unknown as LigneJour[];
   }
 
+  /** Index extrêmes et nombre de minutes mesurées entre `de` et `a` exclus (ms). */
+  indexEntre(de: number, a: number): { c0: number; c1: number; p0: number; p1: number; nb: number } | null {
+    const r = this.db.prepare(`
+      SELECT MIN(hchc_min) AS c0, MAX(hchc_max) AS c1, MIN(hchp_min) AS p0, MAX(hchp_max) AS p1, COUNT(*) AS nb
+      FROM minutes WHERE ts >= ? AND ts < ?`).get(de, a);
+    if (!r || !Number(r.nb)) return null;
+    return { c0: Number(r.c0), c1: Number(r.c1), p0: Number(r.p0), p1: Number(r.p1), nb: Number(r.nb) };
+  }
+
+  /** Puissance maximale d'un jour (VA) et la minute où elle a été atteinte. */
+  pic(jour: string): { va: number; ts: number } | null {
+    const r = this.db.prepare('SELECT ts, pmax FROM minutes WHERE jour = ? ORDER BY pmax DESC, ts LIMIT 1').get(jour);
+    return r ? { va: Number(r.pmax), ts: Number(r.ts) } : null;
+  }
+
   /** Talon de nuit par jour : plus petite moyenne minute entre 1 h et 5 h (VA). */
   talons(de: string, a: string): Map<string, number> {
     const lignes = this.db.prepare(`

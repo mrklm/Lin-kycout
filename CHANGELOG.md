@@ -2,6 +2,18 @@
 
 ## [Non publié]
 
+## [1.0.0] - 2026-12-14
+
+Première version en service.
+
+### Ajouté
+- Vue circulaire : boutons ◁ ▷ au centre (ou glissé du doigt) pour changer d'affichage : en ce moment, aujourd'hui comparé à hier à la même heure, mois en cours, coût de la puissance actuelle, appareil en marche, pic du jour, talon de nuit et son coût annuel, prochain changement de période (heures creuses). Le choix est retenu.
+- Vue circulaire : détail HP / HC du jour sous le bilan, dans les couleurs des séries.
+- `/api/direct` : consommation d'hier jusqu'à la même heure, pic du jour, dernier talon de nuit.
+
+### Modifié
+- Vue circulaire : libellés « VA en ce moment » et « Aujourd'hui » placés au-dessus des valeurs ; récapitulatif latéral masqué par défaut (◂ l'affiche).
+
 ## [0.21.0] - 2026-12-14
 
 ### Ajouté

@@ -99,7 +99,19 @@
     <details>
       <summary>Vue circulaire</summary>
       <img class="aide-capture" src="captures/circulaire.png" alt="Capture de la vue circulaire" loading="lazy" width="1920" height="1200">
-      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Centre : puissance en direct et bilan du jour. Le triangle ▸ masque le récapitulatif pour agrandir l'horloge (◂ le réaffiche).</p>
+      <p class="petit">Horloge des 24 dernières heures, minuit en haut, dans le sens des aiguilles d'une montre. Anneau extérieur : énergie de chaque quart d'heure (HC à l'intérieur, HP à l'extérieur). Anneau intérieur : partage HP / HC de la journée. Le triangle ▸ en haut à droite affiche le récapitulatif à côté de l'horloge (◂ le masque à nouveau).</p>
+      <p class="petit">Au centre, les boutons ◁ ▷ (ou un glissé du doigt vers la gauche ou la droite) font défiler les affichages ; les points sous le texte indiquent lequel est affiché :</p>
+      <ul class="petit">
+        <li><strong>En ce moment</strong> : puissance en direct, puis énergie et coût du jour, avec le détail HP / HC.</li>
+        <li><strong>Aujourd'hui et hier</strong> : aujourd'hui comparé à hier à la même heure (écart en %), et la journée d'hier en entier.</li>
+        <li><strong>Ce mois-ci</strong> : énergie et coût du mois, détail HP / HC, estimation pour le mois entier.</li>
+        <li><strong>Coût en ce moment</strong> : ce que coûte la puissance actuelle par heure, et sur 24 h si elle restait la même.</li>
+        <li><strong>Appareil en marche</strong> : appareil détecté en fonctionnement (nom suivi d'un « ? » s'il est reconnu automatiquement), sinon le dernier arrêté.</li>
+        <li><strong>Pic du jour</strong> : puissance la plus forte depuis minuit, son heure et sa part de la puissance souscrite.</li>
+        <li><strong>Talon de nuit</strong> : puissance consommée en permanence, et ce qu'elle représente sur un an.</li>
+        <li><strong>Prochain changement de période</strong> (contrat heures creuses) : temps restant avant les heures creuses ou les heures pleines.</li>
+      </ul>
+      <p class="petit">L'affichage choisi est retenu par le navigateur.</p>
     </details>
 
     <details>
@@ -374,7 +386,15 @@
         <button type="button" class="bascule bouton-recap" id="bouton-recap" aria-pressed="false" aria-controls="tuiles"
           title="Masquer le récapitulatif" aria-label="Masquer le récapitulatif">▸</button>
       </div>
-      <div class="zone-graphique" id="g-circulaire"></div>
+      <div class="zone-graphique" id="g-circulaire">
+        <button type="button" class="fleche-centre precedent" id="centre-precedent" aria-label="Affichage précédent au centre" title="Affichage précédent">
+          <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M16 3 L4 12 L16 21 Z"/></svg>
+        </button>
+        <button type="button" class="fleche-centre suivant" id="centre-suivant" aria-label="Affichage suivant au centre" title="Affichage suivant">
+          <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M4 3 L16 12 L4 21 Z"/></svg>
+        </button>
+        <p class="lecteur-seul" id="centre-annonce" aria-live="polite"></p>
+      </div>
     </section>
     <section class="panel carte" id="carte-journal" aria-labelledby="t-journal">
       <div class="carte-entete">

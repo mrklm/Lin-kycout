@@ -6,7 +6,7 @@ import { afficherRepartition, redessiner, type FormatsAnneaux } from './anneaux.
 import { construireEtiquette, ouvrirEtiquette } from './etiquette.js';
 import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, Mois, Plage, Profil, Repartition, SeriePuissance } from '../commun/api.js';
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
-import { dessinerCirculaire } from './circulaire.js';
+import { dessinerCirculaire, tailleFleche, type LigneCentre } from './circulaire.js';
 import { afficherInfo, dessinerColonnes, dessinerCourbe, masquerInfo, type PointCourbe } from './graphiques.js';
 import { themeStore } from './theme-store.js';
 import { GROUPS, THEMES } from './themes.js';
@@ -233,14 +233,204 @@ function construirePeriode(): void {
 
 const fHeureCourte = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
+// Pages du centre, choisies avec les boutons ◁ ▷ (ou en glissant le doigt)
+type PageCentre = 'maintenant' | 'jours' | 'mois' | 'cout' | 'appareil' | 'pic' | 'talon' | 'bascule';
+const PAGES_CENTRE: PageCentre[] = ['maintenant', 'jours', 'mois', 'cout', 'appareil', 'pic', 'talon', 'bascule'];
+const NOMS_PAGES: Record<PageCentre, string> = {
+  maintenant: 'En ce moment et aujourd’hui', jours: 'Aujourd’hui et hier', mois: 'Ce mois-ci', cout: 'Coût en ce moment',
+  appareil: 'Appareil en marche', pic: 'Pic du jour', talon: 'Talon de nuit', bascule: 'Prochain changement de période',
+};
+let pageCentre: PageCentre = (() => {
+  try {
+    const v = localStorage.getItem('linky.centre');
+    return (PAGES_CENTRE as string[]).includes(v ?? '') ? v as PageCentre : 'maintenant';
+  } catch { return 'maintenant'; }
+})();
+let journalDuJour: Journal | null = null;   // pour la page « Appareil en marche »
+
+/** Pages proposées : sans heures creuses, pas de prochain changement de période. */
+const pagesCentre = (): PageCentre[] => PAGES_CENTRE.filter(p => p !== 'bascule' || direct?.heuresCreuses !== false);
+
+function changerPageCentre(sens: number): void {
+  const pages = pagesCentre();
+  const i = Math.max(0, pages.indexOf(pageCentre));
+  pageCentre = pages[(i + sens + pages.length) % pages.length];
+  try { localStorage.setItem('linky.centre', pageCentre); } catch { /* stockage indisponible */ }
+  texte('centre-annonce', NOMS_PAGES[pageCentre]);
+  dessinerVueCirculaire();
+  if (pageCentre === 'appareil') void majJournalDuJour().catch(signalerErreur);
+}
+
+const dureeCourte = (ms: number) => {
+  const min = Math.max(0, Math.round(ms / 60_000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+};
+const ecartPourcent = (a: number, b: number) => {
+  if (b <= 0) return '';
+  const e = Math.round(((a - b) / b) * 100);
+  return e === 0 ? 'identique' : `${e > 0 ? '+' : '−'}${nb0.format(Math.abs(e))} %`;
+};
+/** Prix moyen d'un kWh consommé en continu (talon) : HP et HC au prorata de leur durée. */
+function prixMoyen(d: Direct): number {
+  if (!d.heuresCreuses) return d.prix.hp;
+  const hcMin = plages?.complet && plages.dureeMinutes !== null ? plages.dureeMinutes : 480;
+  return (d.prix.hp * (1440 - hcMin) + d.prix.hc * hcMin) / 1440;
+}
+
+/** Prochain changement de période d'après les horaires relevés (minutes depuis minuit) ; null si inconnus. */
+function prochaineBascule(maintenant: number): { vers: 'HP' | 'HC'; minutes: number; dans: number } | null {
+  if (!plages?.complet || !plages.plages.length) return null;
+  const d = new Date(maintenant);
+  const m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  const delai = (x: number) => ((x - m) % 1440 + 1440) % 1440 || 1440;
+  let meilleur: { vers: 'HP' | 'HC'; minutes: number; dans: number } | null = null;
+  for (const p of plages.plages) {
+    for (const [vers, minutes] of [['HC', p.debut], ['HP', p.fin]] as const) {
+      if (minutes === null) continue;
+      const dans = delai(minutes);
+      if (!meilleur || dans < meilleur.dans) meilleur = { vers, minutes, dans };
+    }
+  }
+  return meilleur;
+}
+
+function lignesCentre(d: Direct, papp: number | null): LigneCentre[] {
+  const hc = d.heuresCreuses;
+  const hphc = (c: Conso): LigneCentre[] => hc ? [{ style: 'hphc', hp: kwh(c.hp), hc: kwh(c.hc) }] : [];
+  const bilan = (c: Conso) => `${kwh(c.hp + c.hc)} · ${euros.format(totalEuros(c))}`;
+  const enHc = d.mesure?.ptec.startsWith('HC') ?? false;
+  switch (pageCentre) {
+    case 'jours': {
+      const a = d.aujourdhui, h = d.hierMemeHeure;
+      const lignes: LigneCentre[] = [
+        { style: 'libelle', texte: 'Aujourd’hui' },
+        { style: 'detail', texte: bilan(a) },
+        { style: 'espace' },
+        { style: 'libelle', texte: `Hier jusqu’à ${fHeure.format(d.maintenant)}` },
+        { style: 'detail', texte: h ? bilan(h) : '–' },
+      ];
+      if (h) lignes.push({ style: 'libelle', texte: `${ecartPourcent(a.hp + a.hc, h.hp + h.hc)} par rapport à hier` });
+      if (d.hier) lignes.push({ style: 'espace' }, { style: 'libelle', texte: `Hier en entier : ${bilan(d.hier)}` });
+      return lignes;
+    }
+    case 'mois': {
+      const m = d.mois;
+      return [
+        { style: 'libelle', texte: majuscule(fMoisLong.format(d.maintenant)) },
+        { style: 'detail', texte: bilan(m) },
+        ...hphc(m),
+        { style: 'espace' },
+        { style: 'libelle', texte: m.projection !== null ? `Fin du mois ≈ ${euros.format(m.projection)}` : 'Projection après 3 jours complets' },
+      ];
+    }
+    case 'cout': {
+      if (papp === null) return [{ style: 'libelle', texte: 'Coût en ce moment' }, { style: 'valeur', texte: '–' }, { style: 'libelle', texte: 'aucune mesure récente' }];
+      const prix = hc && enHc ? d.prix.hc : d.prix.hp;
+      const parHeure = (papp / 1000) * prix;
+      return [
+        { style: 'libelle', texte: 'Coût en ce moment' },
+        { style: 'valeur', texte: euros.format(parHeure) },
+        { style: 'libelle', texte: `par heure, pour ${va(papp)}` },
+        { style: 'espace' },
+        { style: 'libelle', texte: `soit ≈ ${euros.format(parHeure * 24)} sur 24 h` },
+        { style: 'libelle', texte: `${hc ? (enHc ? 'HC' : 'HP') + ' · ' : ''}${nb4.format(prix)} €/kWh` },
+      ];
+    }
+    case 'appareil': {
+      if (!journalDuJour) return [{ style: 'libelle', texte: 'Appareil en marche' }, { style: 'detail', texte: 'Chargement…' }];
+      const nom = (e: Evenement) => e.etiquette ? `${e.etiquette.nom}${e.etiquette.auto ? ' ?' : ''}` : 'Appareil non identifié';
+      const enCours = journalDuJour.evenements.filter(e => e.enCours).sort((a, b) => b.puissance - a.puissance);
+      if (enCours.length) {
+        const e = enCours[0];
+        const lignes: LigneCentre[] = [
+          { style: 'libelle', texte: enCours.length > 1 ? `En marche (${enCours.length})` : 'En marche' },
+          { style: 'detail', texte: nom(e) },
+          { style: 'libelle', texte: `${va(e.puissance)} depuis ${dureeCourte(d.maintenant - e.debut)}` },
+        ];
+        const autres = enCours.slice(1);
+        if (autres.length) {
+          const noms = [...new Set(autres.filter(a => a.etiquette).map(nom))];
+          const inconnus = autres.filter(a => !a.etiquette).length;
+          const parts = [...noms.slice(0, 2), ...(inconnus ? [`${inconnus} non identifié${inconnus > 1 ? 's' : ''}`] : [])];
+          lignes.push({ style: 'libelle', texte: `et aussi : ${parts.join(', ')}${noms.length > 2 ? '…' : ''}` });
+        }
+        return lignes;
+      }
+      const dernier = [...journalDuJour.evenements].sort((a, b) => b.fin - a.fin)[0];
+      return [
+        { style: 'libelle', texte: 'Appareil en marche' },
+        { style: 'detail', texte: 'Aucun détecté' },
+        ...(dernier ? [
+          { style: 'espace' } as const,
+          { style: 'libelle', texte: 'Dernier arrêté' } as const,
+          { style: 'detail', texte: nom(dernier) } as const,
+          { style: 'libelle', texte: `à ${fHeure.format(dernier.fin)} · ${va(dernier.puissance)}` } as const,
+        ] : []),
+      ];
+    }
+    case 'pic': {
+      const p = d.pic;
+      const kva = d.isousc ? d.isousc * 200 : null;
+      return [
+        { style: 'libelle', texte: 'Pic du jour' },
+        { style: 'valeur', texte: p ? nb0.format(p.va) : '–' },
+        { style: 'libelle', texte: p ? `VA à ${fHeure.format(p.ts)}` : 'pas encore de mesure' },
+        ...(p && kva ? [{ style: 'espace' } as const, { style: 'libelle', texte: `${nb0.format((p.va / kva) * 100)} % des ${nb0.format(kva / 1000)} kVA souscrits` } as const] : []),
+      ];
+    }
+    case 'talon': {
+      const t = d.talon;
+      if (!t) return [{ style: 'libelle', texte: 'Talon de nuit' }, { style: 'valeur', texte: '–' }, { style: 'libelle', texte: 'mesuré entre 1 h et 5 h' }];
+      const kwhAn = (t.va * 24 * 365) / 1000;
+      return [
+        { style: 'libelle', texte: t.jour === aujourdhuiLocal() ? 'Talon de cette nuit' : 'Talon de la nuit dernière' },
+        { style: 'valeur', texte: nb0.format(t.va) },
+        { style: 'libelle', texte: 'VA en permanence' },
+        { style: 'espace' },
+        { style: 'libelle', texte: `≈ ${nb0.format(kwhAn)} kWh par an` },
+        { style: 'detail', texte: `≈ ${nb0.format(kwhAn * prixMoyen(d))} € par an` },
+      ];
+    }
+    case 'bascule': {
+      const b = prochaineBascule(d.maintenant);
+      const actuelle = d.mesure ? (enHc ? 'Heures creuses' : 'Heures pleines') : 'Période inconnue';
+      if (!b) return [{ style: 'libelle', texte: `${actuelle} en cours` }, { style: 'espace' }, { style: 'libelle', texte: 'Horaires des heures creuses' }, { style: 'libelle', texte: 'pas encore tous relevés' }];
+      return [
+        { style: 'libelle', texte: `${actuelle} en cours` },
+        { style: 'libelle', texte: b.vers === 'HC' ? 'Heures creuses dans' : 'Heures pleines dans' },
+        { style: 'valeur', texte: dureeCourte(b.dans * 60_000) },
+        { style: 'libelle', texte: `à ${heureMinute(b.minutes)}` },
+      ];
+    }
+    default: {
+      const a = d.aujourdhui;
+      return [
+        { style: 'libelle', texte: 'VA en ce moment' },
+        { style: 'valeur', texte: papp === null ? '–' : nb0.format(papp) },
+        { style: 'espace' },
+        { style: 'libelle', texte: 'Aujourd’hui' },
+        { style: 'detail', texte: bilan(a) },
+        ...hphc(a),
+      ];
+    }
+  }
+}
+
 function dessinerVueCirculaire(): void {
   if (affichage !== 'circulaire' || !energie || !direct) return;
   const m = direct.mesure;
   const frais = m !== null && direct.maintenant - m.ts < 60_000;
-  dessinerCirculaire($('g-circulaire'), {
+  const pages = pagesCentre();
+  if (!pages.includes(pageCentre)) pageCentre = 'maintenant';
+  const zone = $('g-circulaire');
+  // boutons ◁ ▷ de part et d'autre du centre s'il est assez grand, sinon dans les coins du bas
+  const dedans = zone.classList.contains('fleches-dedans');
+  const r = dessinerCirculaire(zone, {
     energie,
-    papp: frais && m ? m.papp : null,
-    jour: { ...direct.aujourdhui, cout: totalEuros(direct.aujourdhui) },
+    jour: direct.aujourdhui,
+    centre: lignesCentre(direct, frais && m ? m.papp : null),
+    page: { numero: pages.indexOf(pageCentre), total: pages.length },
+    flechesDedans: dedans,
     formats: {
       heure: t => fHeureCourte.format(t),
       wh: x => (x >= 1000 ? `${nb1.format(x / 1000)} kWh` : `${nb0.format(x)} Wh`),
@@ -249,6 +439,35 @@ function dessinerVueCirculaire(): void {
       nombre: x => nb0.format(x),
     },
   });
+  if (r === null) return;
+  zone.style.setProperty('--r-centre', `${r}px`);
+  zone.style.setProperty('--fleche', `${tailleFleche(r)}px`);
+  if ((r >= 85) !== dedans) {
+    zone.classList.toggle('fleches-dedans', r >= 85);
+    dessinerVueCirculaire();   // la largeur disponible pour le texte change
+  }
+}
+
+function construireCentre(): void {
+  $('centre-precedent').addEventListener('click', () => changerPageCentre(-1));
+  $('centre-suivant').addEventListener('click', () => changerPageCentre(1));
+  // téléphone, tablette : glisser le doigt vers la gauche ou la droite
+  const zone = $('g-circulaire');
+  let depart: { x: number; y: number } | null = null;
+  zone.addEventListener('pointerdown', ev => { depart = ev.pointerType === 'mouse' ? null : { x: ev.clientX, y: ev.clientY }; });
+  zone.addEventListener('pointerup', ev => {
+    if (!depart) return;
+    const dx = ev.clientX - depart.x, dy = ev.clientY - depart.y;
+    depart = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) changerPageCentre(dx < 0 ? 1 : -1);
+  });
+  zone.addEventListener('pointercancel', () => { depart = null; });
+}
+
+async function majJournalDuJour(): Promise<void> {
+  if (affichage !== 'circulaire' || pageCentre !== 'appareil') return;
+  journalDuJour = await lire<Journal>(`/api/evenements?jour=${aujourdhuiLocal()}`);
+  dessinerVueCirculaire();
 }
 
 async function majEnergie(): Promise<void> {
@@ -705,8 +924,8 @@ function appliquerRecap(masque: boolean): void {
 }
 
 function construireRecap(): void {
-  let masque = false;
-  try { masque = localStorage.getItem('linky.recap') === 'masque'; } catch { /* stockage indisponible */ }
+  let masque = true;   // la vue circulaire se suffit : récapitulatif masqué par défaut
+  try { masque = localStorage.getItem('linky.recap') !== 'visible'; } catch { /* stockage indisponible */ }
   appliquerRecap(masque);
   $('bouton-recap').addEventListener('click', () => {
     masque = !masque;
@@ -796,6 +1015,7 @@ construireChoixConso();
 construireJournal();
 construireRepartition();
 construireRecap();
+construireCentre();
 construireAppareils();
 construireLogement();
 construirePeriode();
@@ -805,6 +1025,7 @@ appliquerAffichage();
 boucle(async () => majDirect(await lire<Direct>('/api/direct')), () => 3000);
 boucle(async () => { if (affichage === 'complet') await majPuissance(); }, () => (plage === '1h' ? 10_000 : 60_000));
 boucle(majEnergie, () => 60_000);
+boucle(majJournalDuJour, () => 60_000);
 boucle(async () => { if (affichage === 'journal' && jourJournal === aujourdhuiLocal()) await majJournal(); }, () => 60_000);
 boucle(async () => { if (affichage === 'repartition' && jourRepartition === aujourdhuiLocal()) await majRepartition(); }, () => 5 * 60_000);
 boucle(majHistorique, () => 5 * 60_000);

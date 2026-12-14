@@ -2,16 +2,27 @@
 // - anneau extérieur : énergie consommée par quart d'heure (HC à l'intérieur, HP à l'extérieur),
 //   placée selon l'heure de la journée (minuit en haut, sens des aiguilles d'une montre) ;
 // - anneau intérieur : répartition HP / HC de la journée en cours ;
-// - centre : puissance en direct et bilan du jour.
+// - centre : une page au choix (puissance en direct et bilan du jour, hier, mois…), voir app.ts.
 // Couleurs : uniquement les classes du thème (serie-hp, serie-hc…).
 
 import type { Energie } from '../commun/api.js';
 import { afficherInfo, el, masquerInfo } from './graphiques.js';
 
+/**
+ * Ligne de texte du centre : `valeur` (grand chiffre), `detail` (moyen, gras), `libelle` (petit, discret),
+ * `hphc` (« HP … – HC … » dans les couleurs des séries), `espace` (blanc entre deux groupes).
+ */
+export type LigneCentre =
+  | { style: 'valeur' | 'detail' | 'libelle'; texte: string }
+  | { style: 'hphc'; hp: string; hc: string }
+  | { style: 'espace' };
+
 export interface DonneesCirculaire {
   energie: Energie;
-  papp: number | null;
-  jour: { hp: number; hc: number; cout: number };
+  jour: { hp: number; hc: number };
+  centre: LigneCentre[];
+  page: { numero: number; total: number };   // points sous le texte (numero à partir de 0)
+  flechesDedans: boolean;                     // les boutons ◁ ▷ sont de part et d'autre du centre
   formats: {
     heure: (t: number) => string;
     wh: (x: number) => string;
@@ -45,13 +56,17 @@ export function secteur(cx: number, cy: number, r1: number, r2: number, a1: numb
     + `L${point(cx, cy, r1, a2)}A${r1},${r1} 0 ${grand} 0 ${point(cx, cy, r1, a1)}Z`;
 }
 
-export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire): void {
+/**
+ * Dessine l'horloge. Renvoie le rayon intérieur du centre (px), qui sert à placer les boutons ◁ ▷,
+ * ou null si la place manque. Les autres éléments du conteneur (boutons) sont conservés.
+ */
+export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire): number | null {
   const W = conteneur.clientWidth, H = conteneur.clientHeight;
-  if (W < 120 || H < 120) return;
+  if (W < 120 || H < 120) return null;
   const f = d.formats;
   const cx = W / 2, cy = H / 2;
   const R = Math.min(W, H) / 2 - 22;          // bord extérieur (place pour les heures)
-  const rBase = R * 0.56;                     // pied des barres
+  const rBase = R * (R < 200 ? 0.62 : 0.56);  // pied des barres (petit écran : centre un peu plus grand)
   const rAnneau2 = rBase - 10, rAnneau1 = rAnneau2 - Math.max(8, R * 0.07);
 
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'graphique', role: 'img' });
@@ -132,21 +147,64 @@ export function dessinerCirculaire(conteneur: HTMLElement, d: DonneesCirculaire)
     }
   }
 
-  // Centre
-  const taille = Math.max(22, rAnneau1 * 0.42);
-  const lignes: [string, string, number][] = [
-    [d.papp === null ? '–' : `${f.nombre(d.papp)}`, 'centre-valeur', -taille * 0.25],
-    ['VA en ce moment', 'centre-libelle', taille * 0.35],
-    [`${f.kwh(total)} · ${f.euros(d.jour.cout)}`, 'centre-detail', taille * 0.95],
-    ["aujourd'hui", 'centre-libelle', taille * 1.45],
-  ];
-  for (const [texte, classe, dy] of lignes) {
-    const t = el('text', { x: cx, y: cy + dy, class: classe, 'text-anchor': 'middle' }, svg);
-    t.textContent = texte;
-    if (classe === 'centre-valeur') t.setAttribute('font-size', String(taille));
-    else if (classe === 'centre-detail') t.setAttribute('font-size', String(Math.max(12, taille * 0.38)));
-    else t.setAttribute('font-size', String(Math.max(10, taille * 0.26)));
-  }
+  const ancien = conteneur.querySelector(':scope > svg');
+  if (ancien) ancien.replaceWith(svg);
+  else conteneur.prepend(svg);
+  dessinerCentre(svg, cx, cy, rAnneau1, d);   // une fois dans la page : la largeur des textes se mesure
+  return rAnneau1;
+}
 
-  conteneur.replaceChildren(svg);
+/** Taille des boutons ◁ ▷ (px) pour un centre de rayon r : partagée avec app.ts. */
+export const tailleFleche = (r: number) => Math.round(Math.min(30, Math.max(16, r * 0.2)));
+
+/** Texte du centre, centré verticalement ; une ligne trop longue est réduite pour tenir dans le cercle. */
+function dessinerCentre(svg: SVGSVGElement, cx: number, cy: number, r: number, d: DonneesCirculaire): void {
+  const taille = Math.max(22, r * 0.42);
+  const brut = (l: LigneCentre) => l.style === 'valeur' ? taille
+    : l.style === 'detail' ? Math.max(12, taille * 0.38)
+      : l.style === 'espace' ? taille * 0.16
+        : Math.max(10, taille * 0.27);
+  const interligne = (l: LigneCentre) => (l.style === 'valeur' ? 1.05 : 1.35);
+  const rp = Math.max(2.5, r * 0.016);           // rayon d'un point de pagination
+  const points = d.page.total > 1 ? rp * 5.5 : 0;   // place réservée aux points
+  // trop de lignes pour le cercle : tout est réduit dans la même proportion
+  const hauteurBrute = d.centre.reduce((s, l) => s + brut(l) * interligne(l), 0);
+  const k = Math.min(1, (r * 1.62 - points) / hauteurBrute);
+  const corps = (l: LigneCentre) => brut(l) * k;
+  const hauteur = (l: LigneCentre) => corps(l) * interligne(l);
+  const total = d.centre.reduce((s, l) => s + hauteur(l), 0) + points;
+  // largeur disponible : corde du cercle, et entre les boutons s'ils sont dans le centre
+  const entreFleches = d.flechesDedans ? 2 * (r * 0.84 - tailleFleche(r) / 2 - 4) : Infinity;
+  let y = cy - total / 2;
+  for (const l of d.centre) {
+    const h = hauteur(l);
+    if (l.style !== 'espace') {
+      const fs = corps(l);
+      const haut = Math.max(Math.abs(y - cy), Math.abs(y + h - cy));   // bord de la ligne le plus éloigné du centre
+      const corde = 2 * Math.sqrt(Math.max(0, r * r - haut * haut)) - 8;
+      const largeur = Math.max(20, Math.min(corde, entreFleches));
+      const base = y + h / 2 + fs * 0.35;
+      const classe = l.style === 'valeur' ? 'centre-valeur' : l.style === 'libelle' ? 'centre-libelle' : 'centre-detail';
+      const t = el('text', { x: cx, y: base, class: classe, 'text-anchor': 'middle', 'font-size': fs.toFixed(1) }, svg);
+      if (l.style === 'hphc') {
+        el('tspan', { class: 'centre-hp' }, t).textContent = `HP ${l.hp}`;
+        el('tspan', { class: 'centre-libelle' }, t).textContent = ' – ';
+        el('tspan', { class: 'centre-hc' }, t).textContent = `HC ${l.hc}`;
+      } else {
+        t.textContent = l.texte;
+      }
+      // trop large : police réduite pour tenir dans le cercle
+      const mesure = t.getComputedTextLength();
+      if (mesure > largeur) t.setAttribute('font-size', Math.max(7, (fs * largeur) / mesure).toFixed(1));
+    }
+    y += h;
+  }
+  // Points de pagination : le point plein indique la page affichée
+  if (points) {
+    const ecart = rp * 4.4, y0 = y + points / 2 + 2;
+    const x0 = cx - ((d.page.total - 1) * ecart) / 2;
+    for (let i = 0; i < d.page.total; i++) {
+      el('circle', { cx: x0 + i * ecart, cy: y0, r: i === d.page.numero ? rp * 1.4 : rp, class: i === d.page.numero ? 'centre-point actif' : 'centre-point' }, svg);
+    }
+  }
 }
