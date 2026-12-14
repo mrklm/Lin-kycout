@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.0.1] - 2026-12-15
+
+### Modifié
+- Vue circulaire, premier affichage : unité « VA » deux fois plus grande, bloc « Aujourd'hui » remonté ; boutons ◁ ▷ à 30 % d'opacité.
+
 ## [1.0.0] - 2026-12-14
 
 Première version en service.

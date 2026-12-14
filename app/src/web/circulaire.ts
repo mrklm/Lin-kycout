@@ -193,7 +193,7 @@ function dessinerCentre(svg: SVGSVGElement, cx: number, cy: number, r: number, d
       } else {
         t.textContent = l.texte;
         if (l.style === 'valeur' && l.unite) {
-          el('tspan', { class: 'centre-unite', 'font-size': (fs * 0.36).toFixed(1), dx: (fs * 0.12).toFixed(1) }, t).textContent = l.unite;
+          el('tspan', { class: 'centre-unite', 'font-size': (fs * 0.72).toFixed(1), dx: (fs * 0.15).toFixed(1) }, t).textContent = l.unite;
         }
       }
       // trop large : police réduite pour tenir dans le cercle
