@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [0.18.0] - 2026-12-14
+
+### Ajouté
+- En-tête : numéro de version entre le titre et le nom du logement, en transparence à 60 %.
+
 ## [0.17.0] - 2026-12-13
 
 ### Ajouté

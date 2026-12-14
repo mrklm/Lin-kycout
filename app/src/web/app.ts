@@ -481,6 +481,7 @@ function octets(n: number): string {
 
 async function majDiagnostic(): Promise<void> {
   const e = await lire<Etat>('/api/etat');
+  $('version-app').textContent = `v${e.version}`;
   const c = direct?.capteur;
   const lignes: [string, string][] = [
     ['Capteur', c?.url ?? '–'],

@@ -387,6 +387,7 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .appareil summary .nom { display: inline-flex; align-items: center; }
 
 /* Nom du logement à côté du nom de l'application */
+.version-app { font-size: .7em; font-weight: 400; opacity: .6; }
 .nom-logement { font-weight: 400; color: var(--doux); }
 .nom-logement::before { content: '· '; }
 
