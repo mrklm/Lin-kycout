@@ -45,6 +45,7 @@ export interface Contexte {
   defautsLogement?: Logement;   // valeurs du .env, mémorisées au démarrage
   nomLogement?: string;
   heuresCreuses?: boolean;
+  optarifApplique?: string | null;   // option tarifaire du compteur prise en compte dans le profil
 }
 
 const CLE_LOGEMENT = 'logement';
@@ -52,9 +53,12 @@ const CLE_LOGEMENT = 'logement';
 /** Profil du logement en vigueur : enregistré dans la base, sinon valeurs du .env. */
 function logement(ctx: Contexte): ReglagesLogement {
   ctx.defautsLogement ??= { nom: '', heuresCreuses: true, prix: { ...ctx.config.prix }, seuils: { ...ctx.config.seuils } };
+  // par défaut, l'option heures creuses suit ce qu'annonce le compteur (OPTARIF) ; un profil enregistré l'emporte
+  const optarif = ctx.collecteur.etat.optarif;
+  const defauts = optarif?.startsWith('BASE') ? { ...ctx.defautsLogement, heuresCreuses: false } : ctx.defautsLogement;
   const enregistre = ctx.base.reglage(CLE_LOGEMENT);
-  const valeurs = fusionnerLogement(ctx.defautsLogement, enregistre);
-  return { valeurs, defauts: ctx.defautsLogement, personnalise: valeurs !== ctx.defautsLogement };
+  const valeurs = fusionnerLogement(defauts, enregistre);
+  return { valeurs, defauts, personnalise: valeurs !== defauts };
 }
 
 /** Recopie le profil dans la configuration : tous les calculs utilisent ces prix et seuils. */
@@ -64,6 +68,7 @@ function appliquerLogement(ctx: Contexte): ReglagesLogement {
   ctx.config.seuils = { ...r.valeurs.seuils };
   ctx.nomLogement = r.valeurs.nom;
   ctx.heuresCreuses = r.valeurs.heuresCreuses;
+  ctx.optarifApplique = ctx.collecteur.etat.optarif;
   return r;
 }
 
@@ -106,6 +111,8 @@ function journal(ctx: Contexte, jour: string, aujourdhui: string): Journal {
 }
 
 function direct(ctx: Contexte): Direct {
+  // option tarifaire du compteur connue ou changée : le profil par défaut la suit
+  if (ctx.collecteur.etat.optarif !== ctx.optarifApplique) appliquerLogement(ctx);
   const { config, collecteur } = ctx;
   const maintenant = Date.now();
   const { jour } = partiesLocales(maintenant, config.fuseau);

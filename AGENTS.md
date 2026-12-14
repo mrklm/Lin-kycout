@@ -79,7 +79,7 @@ Fichier : `firmware/linky_ESP32_interface/linky_ESP32_interface.ino` (Arduino, C
 - Wi-Fi : identifiants à renseigner dans la partie « A MODIFIER ». **Ne jamais committer les vrais identifiants** : les mettre plus tard dans un fichier `secrets.h` ignoré par git.
 - Réseau : nom d'hôte `linky`, IP actuelle **192.168.1.181** (DHCP, à fixer dans la box si possible).
 - Heure : NTP, fuseau `CET-1CEST,M3.5.0,M10.5.0/3`.
-- Mémoire permanente (`Preferences`, espace `linky`) : historique des 7 derniers jours.
+- Mémoire permanente (`Preferences`, espace `linky`) : historique des 7 derniers jours et paramètres du logement.
 
 ### Adresses HTTP exposées
 
@@ -89,10 +89,11 @@ Fichier : `firmware/linky_ESP32_interface/linky_ESP32_interface.ino` (Arduino, C
 
 ```json
 {
+  "version": "0.20.0", "nom": "",
   "papp": 2030, "iinst": 8, "hchc": 6948731, "hchp": 10090675, "isousc": 45,
-  "ptec": "HC..",
+  "ptec": "HC..", "optarif": "HC..", "heures_creuses": true,
   "jour_hc": 3.412, "jour_hp": 5.210,
-  "prix_hp": 0.2142, "prix_hc": 0.1589,
+  "prix_hp": 0.2142, "prix_hc": 0.1589, "abonnement": 19.88,
   "seuil_attention": 4500, "seuil_alerte": 7000,
   "depuis_minuit": true,
   "talon_nuit": 180, "talon_en_cours": -1,
@@ -106,10 +107,14 @@ Fichier : `firmware/linky_ESP32_interface/linky_ESP32_interface.ino` (Arduino, C
 - `jour_hp` / `jour_hc` en kWh depuis minuit (ou depuis le démarrage si `depuis_minuit` = false).
 - `talon_nuit` : minimum des moyennes minute entre 1 h et 5 h (VA).
 - `age_s` : secondes depuis la dernière ligne TIC valide (9999 = jamais).
+- Option Base (`OPTARIF` = `BASE`) : l'index `BASE` est dans `hchp`, `hchc` vaut 0, `ptec` vaut `TH..`, `heures_creuses` = false, `prix_hp` = `prix_hc` = prix unique.
+- `prix_*`, `abonnement`, `seuil_*`, `nom` : paramètres saisis sur la page (bouton ⚙), sinon valeurs par défaut du code.
 
 ⚠ Le firmware actuellement téléversé (constaté le 11/12/2026) est une version antérieure à celle du dépôt : son `/json` ne contient ni `prix_*`, ni `seuil_*`, ni `jours`, mais contient `cout_jour`. L'application n'utilise que `papp`, `iinst`, `hchc`, `hchp`, `isousc`, `ptec`, `age_s`, `erreurs` et `lignes_ok`, qui sont présents dans les deux versions.
 
-`GET /histo` : `{ "min": [60 valeurs max, 1/minute], "quart": [96 valeurs max, 1/15 min] }`, du plus ancien au plus récent, en VA, `-1` = pas de donnée.
+`GET /histo` : `{ "min": [60 valeurs max, 1/minute], "quart": [96 valeurs max, 1/15 min], "q": [[début (heure Unix), VA, Wh HP, Wh HC], …], "en_cours": [idem, quart d'heure en cours], "maintenant": heure Unix }`, du plus ancien au plus récent, en VA, `-1` = pas de donnée. Les quarts d'heure sont calés sur l'horloge (00, 15, 30, 45) dès que l'heure NTP est reçue (début 0 avant). Perdus à chaque redémarrage.
+
+`GET /reglages` : paramètres du logement (`nom`, `option` 0 = selon le compteur / 1 = heures creuses / 2 = base, `optarif`, `heures_creuses`, `prix_hp`, `prix_hc`, `prix_base`, `abonnement`, `seuil_attention`, `seuil_alerte`). `POST /reglages` (formulaire, virgule décimale acceptée) : enregistre dans la mémoire permanente (`Preferences`, clé `reglages`) ; erreur 400 `{ "erreur": "…" }` si une valeur est invalide.
 
 ### Repères de bon fonctionnement
 

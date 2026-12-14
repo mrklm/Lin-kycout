@@ -1,5 +1,6 @@
 // Interroge l'ESP32 (GET /json) à intervalle régulier et enregistre chaque mesure.
-// Aucune modification du firmware n'est nécessaire.
+// Option Base : le firmware (0.20.0 et suivants) range l'index BASE dans `hchp`, `hchc` vaut 0
+// et la période est « TH.. » (toutes heures) ; tout est alors compté en heures pleines.
 
 import type { EtatCapteur, Mesure } from '../commun/api.ts';
 import type { Base } from './base.ts';
@@ -10,6 +11,7 @@ const AGE_MAX_S = 15;
 export interface LectureEsp {
   papp: number; iinst: number; hchc: number; hchp: number; ptec: string;
   isousc: number | null;
+  optarif: string | null;   // option tarifaire annoncée par le compteur (BASE, HC.., …) ; absente des anciens firmwares
   age: number;
   erreurs: number | null;
   lignesOk: number | null;
@@ -28,11 +30,14 @@ export function lireReponseEsp(json: unknown): LectureEsp | null {
   const papp = entier(o.papp), iinst = entier(o.iinst), hchc = entier(o.hchc), hchp = entier(o.hchp);
   const ptec = typeof o.ptec === 'string' ? o.ptec.trim() : '';
   if (papp === null || iinst === null || hchc === null || hchp === null) return null;
-  if (papp < 0 || iinst < 0 || hchc <= 0 || hchp <= 0 || !/^H[CP]/.test(ptec)) return null;
+  if (papp < 0 || iinst < 0 || hchc < 0 || hchp < 0 || hchc + hchp <= 0 || !/^(H[CP]|TH)/.test(ptec)) return null;
   const isousc = entier(o.isousc);
+  const optarif = typeof o.optarif === 'string' && o.optarif.trim() ? o.optarif.trim() : null;
   return {
-    papp, iinst, hchc, hchp, ptec,
+    papp, iinst, hchc, hchp,
+    ptec: ptec.startsWith('TH') ? 'HP..' : ptec,   // option Base : tout en heures pleines
     isousc: isousc !== null && isousc > 0 ? isousc : null,
+    optarif,
     age: entier(o.age_s) ?? 0,
     erreurs: entier(o.erreurs),
     lignesOk: entier(o.lignes_ok),
@@ -52,7 +57,7 @@ export class Collecteur {
     this.base = base;
     this.intervalleMs = intervalleMs;
     this.etat = {
-      url, joignable: false, ticMuette: false,
+      url, joignable: false, ticMuette: false, optarif: null,
       derniereReponse: null, derniereErreur: null, erreursTic: null, lignesOk: null,
     };
     this.derniere = base.derniere();
@@ -108,6 +113,7 @@ export class Collecteur {
     }
     this.etat.ticMuette = false;
     if (l.isousc) this.isousc = l.isousc;
+    if (l.optarif) this.etat.optarif = l.optarif;
 
     const mesure: Mesure = {
       ts: maintenant - l.age * 1000,

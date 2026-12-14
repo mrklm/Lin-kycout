@@ -30,6 +30,17 @@ test('valeurs pas encore reçues (-1) ou réponse invalide : rejet', () => {
   assert.equal(lireReponseEsp('texte'), null);
 });
 
+test('option Base : index BASE dans hchp, hchc à 0, période TH.. comptée en heures pleines', () => {
+  const l = lireReponseEsp({ ...REPONSE, hchc: 0, hchp: 1234567, ptec: 'TH..', optarif: 'BASE' });
+  assert.ok(l);
+  assert.equal(l.hchc, 0);
+  assert.equal(l.hchp, 1234567);
+  assert.equal(l.ptec, 'HP..');
+  assert.equal(l.optarif, 'BASE');
+  assert.equal(lireReponseEsp({ ...REPONSE, hchc: 0, hchp: 0, ptec: 'TH..' }), null);   // aucun index reçu
+  assert.equal(lireReponseEsp(REPONSE)?.optarif, null);   // ancien firmware : pas d'OPTARIF
+});
+
 let esp: Server;
 let reponse: unknown = REPONSE;
 let url = '';

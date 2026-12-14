@@ -3,7 +3,7 @@
 Suivi de la consommation électrique en temps réel à partir de la prise TIC du compteur Linky.
 
 - **Capteur** : ESP32 + optocoupleur PC817C sur les bornes I1/I2 du Linky (mode historique).
-- **Affichage local** : page web servie par l'ESP32 (`http://linky.local`).
+- **Affichage local** : page web servie par l'ESP32 (`http://linky.local`), utilisable seule, sans NAS : onglets Général et Circulaire, paramètres du logement (option tarifaire, prix, abonnement, seuils) enregistrés dans l'ESP32.
 - **Application** : collecte et tableau de bord en TypeScript, dans un conteneur Docker sur le NAS. Voir [app/README.md](app/README.md).
 
 ```
@@ -115,10 +115,12 @@ const long  SEUIL_ALERTE    = 7000;  // VA : affichage rouge au-dessus
 - Lit la TIC sur GPIO16 : 1200 bauds, 7 bits, parité paire, 1 bit de stop (`SERIAL_7E1`), et vérifie la somme de contrôle de chaque ligne.
 - Se connecte au Wi-Fi sous le nom `linky` (adresse `http://linky.local`), règle l'heure par NTP (fuseau de Paris).
 - Sert :
-  - `/` : page web complète (puissance, graphiques, conso et coût du jour, talon de nuit, 7 derniers jours, diagnostic) ;
+  - `/` : page web complète, en deux onglets : **Général** (puissance, graphiques, conso et coût du jour, talon de nuit, 7 derniers jours, diagnostic) et **Circulaire** (horloge des dernières 24 h, une barre par quart d'heure) ;
   - `/json` : valeurs instantanées, lues toutes les 5 s par l'application du NAS ;
-  - `/histo` : dernière heure (1 point / min) et dernières 24 h (1 point / 15 min).
-- Garde l'historique des 7 derniers jours en mémoire permanente (conservé après une coupure).
+  - `/histo` : dernière heure (1 point / min) et dernières 24 h (1 point / 15 min, avec l'énergie HP / HC) ;
+  - `/reglages` : paramètres du logement (bouton ⚙ de la page).
+- Reconnaît l'option tarifaire du compteur (`OPTARIF`) : heures creuses (index `HCHC` / `HCHP`) ou Base (index `BASE`).
+- Garde en mémoire permanente (conservés après une coupure) l'historique des 7 derniers jours et les paramètres : nom du logement, option tarifaire (selon le compteur, ou forcée), prix du kWh, abonnement, seuils. Les valeurs écrites dans le code (« A MODIFIER ») ne servent que de valeurs par défaut.
 
 ## 4. Mise en service et vérifications
 

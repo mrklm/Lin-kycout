@@ -29,6 +29,7 @@ export interface EtatCapteur {
   url: string;
   joignable: boolean;            // l'ESP32 répond
   ticMuette: boolean;            // l'ESP32 répond mais ne reçoit plus la TIC
+  optarif: string | null;        // option tarifaire annoncée par le compteur (BASE, HC.., …)
   derniereReponse: number | null;
   derniereErreur: string | null;
   erreursTic: number | null;     // erreurs de somme de contrôle vues par l'ESP32

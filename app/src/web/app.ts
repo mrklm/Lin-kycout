@@ -490,6 +490,7 @@ async function majDiagnostic(): Promise<void> {
   const c = direct?.capteur;
   const lignes: [string, string][] = [
     ['Capteur', c?.url ?? '–'],
+    ['Option tarifaire du compteur', c?.optarif ? (c.optarif.startsWith('BASE') ? 'Base (prix unique)' : c.optarif.startsWith('HC') ? 'Heures creuses' : c.optarif) : 'inconnue (firmware antérieur à la 0.20.0)'],
     ['Dernière réponse', c?.derniereReponse ? fDateHeure.format(c.derniereReponse) : 'jamais'],
     ['Erreur', c?.derniereErreur ?? 'aucune'],
     ['Lignes TIC valides (ESP32)', c?.lignesOk === null || c?.lignesOk === undefined ? '–' : nb0.format(c.lignesOk)],

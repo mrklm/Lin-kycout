@@ -2,6 +2,18 @@
 
 ## [Non publié]
 
+## [0.20.0] - 2026-12-14
+
+### Ajouté
+- Firmware : option Base gérée. L'index `BASE` est rangé dans `hchp` (`hchc` à 0) ; l'option tarifaire (`OPTARIF`) est lue et exposée dans `/json`, avec `heures_creuses`, `nom`, `abonnement` et `version`.
+- Firmware : page web en deux onglets, « Général » et « Circulaire » (horloge des dernières 24 h, une barre par quart d'heure, énergie HP / HC).
+- Firmware : bouton ⚙ Paramètres (nom du logement, option tarifaire, prix du kWh, abonnement, seuils), enregistrés dans la mémoire permanente de l'ESP32 (`GET` / `POST /reglages`). L'ESP32 peut ainsi servir seul, sans NAS.
+- Firmware : quarts d'heure calés sur l'horloge, avec leur énergie HP / HC (`/histo` : `q` et `en_cours`).
+- Application : la collecte accepte l'option Base (période `TH..` comptée en heures pleines). Si le compteur annonce `OPTARIF = BASE` et que le profil du logement n'a pas été enregistré, l'option heures creuses est décochée d'elle-même. Option tarifaire du compteur affichée dans le diagnostic.
+
+### Modifié
+- Firmware : les prix et seuils écrits dans le code ne sont plus que des valeurs par défaut.
+
 ## [0.19.0] - 2026-12-14
 
 ### Ajouté
