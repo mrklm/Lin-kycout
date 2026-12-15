@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.1.0] - 2026-12-15
+
+### Ajouté
+- Rattrapage automatique des trous de collecte : quand l'ESP32 répond à nouveau après plus de 90 s (Wi-Fi coupé, NAS ou conteneur arrêté), les minutes manquantes sont reconstituées avec son historique (`/histo` : dernière heure minute par minute, quarts d'heure HP / HC sur 24 h). L'énergie du trou reste celle des index du compteur. Les mesures brutes ne sont pas recréées : le journal des événements garde le trou. Dernier rattrapage affiché dans le diagnostic.
+
 ## [1.0.2] - 2026-12-15
 
 ### Modifié

@@ -712,6 +712,9 @@ async function majDiagnostic(): Promise<void> {
     ['Option tarifaire du compteur', c?.optarif ? (c.optarif.startsWith('BASE') ? 'Base (prix unique)' : c.optarif.startsWith('HC') ? 'Heures creuses' : c.optarif) : 'inconnue (firmware antérieur à la 0.20.0)'],
     ['Dernière réponse', c?.derniereReponse ? fDateHeure.format(c.derniereReponse) : 'jamais'],
     ['Erreur', c?.derniereErreur ?? 'aucune'],
+    ['Dernier trou de collecte comblé', c?.rattrapage
+      ? `${fDateHeure.format(c.rattrapage.de)} → ${fHeure.format(c.rattrapage.a)} : ${nb0.format(c.rattrapage.minutes)} min retrouvée${c.rattrapage.minutes > 1 ? 's' : ''} dans l’ESP32`
+      : 'aucun depuis le démarrage'],
     ['Lignes TIC valides (ESP32)', c?.lignesOk === null || c?.lignesOk === undefined ? '–' : nb0.format(c.lignesOk)],
     ['Erreurs TIC (ESP32)', c?.erreursTic === null || c?.erreursTic === undefined ? '–' : nb0.format(c.erreursTic)],
     ['Interrogation', `toutes les ${e.intervalleSecondes} s`],

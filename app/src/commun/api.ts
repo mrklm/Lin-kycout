@@ -34,6 +34,7 @@ export interface EtatCapteur {
   derniereErreur: string | null;
   erreursTic: number | null;     // erreurs de somme de contrôle vues par l'ESP32
   lignesOk: number | null;
+  rattrapage: { quand: number; de: number; a: number; minutes: number } | null;   // dernier trou comblé avec l'historique de l'ESP32
 }
 
 /** Profil du logement (Réglages → Logement). */

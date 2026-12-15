@@ -4,6 +4,7 @@
 // - minutes : agrégat par minute (moyenne, min, max, index), conservé sans limite
 //   et utilisé pour les graphiques longs et les bilans journaliers
 
+import type { MinuteRattrapee } from './rattrapage.ts';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { couleurCategorie, type Appareil, type Categorie, type FicheAppareil, type Mesure, type NouvelleSignature, type PointPuissance, type Signature } from '../commun/api.ts';
 import type { LigneIntervalle } from './calculs.ts';
@@ -147,6 +148,29 @@ export class Base {
       this.db.exec('ROLLBACK');
       throw e;
     }
+  }
+
+  /**
+   * Minutes reconstituées après un trou de collecte (voir rattrapage.ts). Une minute déjà en base n'est pas touchée.
+   * `n` : nombre de mesures qu'aurait comptées la minute (60 s / intervalle), pour peser autant qu'une minute normale.
+   */
+  ajouterMinutesRattrapees(lignes: MinuteRattrapee[], n: number): number {
+    const inserer = this.db.prepare(`
+      INSERT OR IGNORE INTO minutes (ts, jour, heure, n, somme, pmin, pmax, hchc_min, hchc_max, hchp_min, hchp_max)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    let ajoutees = 0;
+    this.db.exec('BEGIN');
+    try {
+      for (const l of lignes) {
+        const { jour, heure } = partiesLocales(l.ts, this.fuseau);
+        ajoutees += Number(inserer.run(l.ts, jour, heure, n, l.papp * n, l.papp, l.papp, l.hchc0, l.hchc1, l.hchp0, l.hchp1).changes);
+      }
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+    return ajoutees;
   }
 
   derniere(): Mesure | null {

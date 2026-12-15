@@ -2,7 +2,7 @@
 
 Un seul conteneur Docker qui :
 
-1. **collecte** : interroge l'ESP32 (`GET /json`) toutes les 5 s et enregistre chaque mesure brute ;
+1. **collecte** : interroge l'ESP32 (`GET /json`) toutes les 5 s et enregistre chaque mesure brute. Après une interruption de plus de 90 s (Wi-Fi, NAS ou conteneur arrêté), il **rattrape** le trou avec l'historique gardé par l'ESP32 (`GET /histo`) : puissance minute par minute sur la dernière heure, quarts d'heure (énergie HP / HC) sur 24 h. L'énergie du trou est connue exactement grâce aux index du compteur, l'historique sert à la répartir dans le temps. Les mesures brutes, elles, ne se rattrapent pas : le journal des événements garde le trou. Rien n'est rattrapé si l'ESP32 a redémarré entre-temps (son historique est en mémoire vive) ;
 2. **stocke** dans une base SQLite (fichier `data/linky.db`) : les mesures brutes, plus une moyenne par minute conservée sans limite ;
 3. **affiche** un tableau de bord web, utilisable sur ordinateur, tablette et téléphone.
 

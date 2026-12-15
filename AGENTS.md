@@ -30,7 +30,7 @@ Linky (TIC) → PC817C → ESP32 (capteur) → Wi-Fi → NAS (Docker) → applic
 
 Décisions prises (11/12/2026), voir `app/README.md` :
 
-1. **Transport** : le NAS interroge `/json` toutes les 5 s, sans modifier l'ESP32. MQTT reste possible plus tard.
+1. **Transport** : le NAS interroge `/json` toutes les 5 s, sans modifier l'ESP32 ; après un trou de collecte, il lit `/histo` pour reconstituer les minutes manquantes (`app/src/server/rattrapage.ts`). MQTT reste possible plus tard.
 2. **Stockage** : SQLite (`node:sqlite`, intégré à Node), avec les mesures brutes et un agrégat par minute.
 3. **Application** : un seul conteneur Node 24 sur le NAS (OMV), qui assure la collecte, l'API et le tableau de bord. Le serveur est en TypeScript exécuté directement par Node ; le tableau de bord est en TypeScript compilé, sans framework ni bibliothèque de graphiques.
 4. **Couleurs** : aucune couleur imposée. On reprend le sélecteur de 16 thèmes de runKLMrun (`app/src/web/themes.ts`), et les graphiques dérivent leurs couleurs de l'accent du thème : HP = accent, HC = teinte opposée calculée par `app/src/web/couleurs.ts` (contraste ≥ 3 sur le fond, bien distincte de HP).

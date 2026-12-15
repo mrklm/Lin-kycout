@@ -4,9 +4,14 @@
 
 import type { EtatCapteur, Mesure } from '../commun/api.ts';
 import type { Base } from './base.ts';
+import { lireHisto, reconstituer } from './rattrapage.ts';
 
 /** Au-delà de cet âge (s), les valeurs de l'ESP32 sont considérées comme périmées. */
 const AGE_MAX_S = 15;
+/** Trou de collecte à partir duquel on tente un rattrapage avec l'historique de l'ESP32 (ms). */
+const TROU_MIN = 90_000;
+/** Au-delà, l'ESP32 n'a plus rien (il garde 24 h de quarts d'heure). */
+const TROU_MAX = 24 * 3_600_000;
 
 export interface LectureEsp {
   papp: number; iinst: number; hchc: number; hchp: number; ptec: string;
@@ -58,7 +63,7 @@ export class Collecteur {
     this.intervalleMs = intervalleMs;
     this.etat = {
       url, joignable: false, ticMuette: false, optarif: null,
-      derniereReponse: null, derniereErreur: null, erreursTic: null, lignesOk: null,
+      derniereReponse: null, derniereErreur: null, erreursTic: null, lignesOk: null, rattrapage: null,
     };
     this.derniere = base.derniere();
   }
@@ -121,7 +126,24 @@ export class Collecteur {
     };
     // Index en recul : lecture aberrante, on l'ignore
     if (this.derniere && (mesure.hchc < this.derniere.hchc || mesure.hchp < this.derniere.hchp)) return;
+    const avant = this.derniere;
     this.base.ajouter(mesure);
     this.derniere = mesure;
+    if (avant && mesure.ts - avant.ts >= TROU_MIN && mesure.ts - avant.ts <= TROU_MAX) {
+      await this.rattraper(avant, mesure).catch(e => console.warn(`Rattrapage impossible : ${(e as Error).message}`));
+    }
+  }
+
+  /** Comble le trou entre deux mesures avec l'historique de l'ESP32 (GET /histo). */
+  private async rattraper(avant: Mesure, apres: Mesure): Promise<void> {
+    const rep = await fetch(`${this.etat.url}/histo`, { signal: AbortSignal.timeout(4000) });
+    if (!rep.ok) throw new Error(`réponse HTTP ${rep.status}`);
+    const histo = lireHisto(await rep.json());
+    if (!histo) throw new Error('historique illisible');
+    const lignes = reconstituer(avant, apres, histo, Date.now());
+    const ajoutees = this.base.ajouterMinutesRattrapees(lignes, Math.max(1, Math.round(60_000 / this.intervalleMs)));
+    const duree = Math.round((apres.ts - avant.ts) / 60_000);
+    console.log(`Trou de collecte de ${duree} min : ${ajoutees} minute(s) retrouvée(s) dans l'historique de l'ESP32`);
+    this.etat.rattrapage = { quand: Date.now(), de: avant.ts, a: apres.ts, minutes: ajoutees };
   }
 }
