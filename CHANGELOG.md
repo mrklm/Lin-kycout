@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.1] - 2026-12-17
+
+### Ajouté
+- Icône Lin-Kycout (`app/public/lin-kycout.png`) à gauche du titre, dans la barre du haut.
+
 ## [1.2.0] - 2026-12-17
 
 ### Ajouté

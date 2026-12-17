@@ -35,6 +35,8 @@ body {
 }
 
 h1 { font-size: 1.15rem; margin: 0; }
+/* Petite icône à gauche du titre : 28 px, moins haute que les boutons ronds (34 px), la barre ne grandit pas */
+h1 .logo { width: 28px; height: 28px; margin: -6px 6px -6px 0; vertical-align: middle; }
 h2 { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 2px; color: var(--doux); }
 p { margin: 0; }
 .doux { color: var(--doux); font-size: .85rem; }
