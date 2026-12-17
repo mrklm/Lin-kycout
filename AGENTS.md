@@ -47,6 +47,7 @@ Décisions prises (11/12/2026), voir `app/README.md` :
 | Entrée ESP32 | **GPIO16** (D16 / RX2) |
 | Montage | soudé sur plaque à trous |
 | Alimentation | USB 5 V |
+| Pince de courant (en réserve, pas encore câblée) | **SCT-013-030** (tore ouvrant 30 A, sortie tension 1 V) sur la phase, lue par l'ESP32 via une carte **ADS1115** (convertisseur 16 bits, I2C) |
 
 Câblage (voir `docs/schema_tic.png`) :
 
