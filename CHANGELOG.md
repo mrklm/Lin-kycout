@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.2] - 2026-12-17
+
+### Modifié
+- L'icône Lin-Kycout remplace l'ancienne icône d'onglet et d'écran d'accueil (manifeste, iPhone).
+
 ## [1.2.1] - 2026-12-17
 
 ### Ajouté

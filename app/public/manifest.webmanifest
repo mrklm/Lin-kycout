@@ -7,5 +7,8 @@
   "background_color": "#151515",
   "theme_color": "#151515",
   "lang": "fr",
-  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "lin-kycout.png", "sizes": "256x256", "type": "image/png" }
+  ]
 }
