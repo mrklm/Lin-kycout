@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.3] - 2026-12-17
+
+### Modifié
+- Nouvelle version de l'icône Lin-Kycout (titre, onglet, écran d'accueil).
+
 ## [1.2.2] - 2026-12-17
 
 ### Modifié

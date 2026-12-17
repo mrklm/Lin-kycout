@@ -8,7 +8,7 @@
   "theme_color": "#151515",
   "lang": "fr",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "lin-kycout.png", "sizes": "256x256", "type": "image/png" }
+    { "src": "icone-192.png?v=2", "sizes": "192x192", "type": "image/png" },
+    { "src": "lin-kycout.png?v=2", "sizes": "256x256", "type": "image/png" }
   ]
 }
