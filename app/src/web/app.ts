@@ -8,6 +8,7 @@ import type { Conso, Direct, PlagesHc, Energie, Etat, Evenement, Jour, Journal, 
 import { dessinerFrise, infosEvenement, type FormatsJournal } from './journal.js';
 import { dessinerCirculaire, tailleFleche, type LigneCentre } from './circulaire.js';
 import { afficherInfo, dessinerColonnes, dessinerCourbe, masquerInfo, type PointCourbe } from './graphiques.js';
+import { construireHorloge } from './horloge.js';
 import { themeStore } from './theme-store.js';
 import { GROUPS, THEMES } from './themes.js';
 
@@ -1022,6 +1023,7 @@ construireCentre();
 construireAppareils();
 construireLogement();
 construirePeriode();
+construireHorloge($('horloge'));
 construireEtiquette(() => void majJournal().catch(signalerErreur));
 appliquerAffichage();
 

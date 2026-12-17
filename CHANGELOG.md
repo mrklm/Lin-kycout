@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.0] - 2026-12-17
+
+### Ajouté
+- Horloge sept segments dans la barre du haut, à droite de l'indicateur HP / HC, dans la couleur du thème.
+
 ## [1.1.0] - 2026-12-15
 
 ### Ajouté
