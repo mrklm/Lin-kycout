@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.4] - 2026-12-17
+
+### Modifié
+- Voyant HP / HC : halo fixe au lieu d'une pulsation infinie, qui redessinait la page en continu et vidait la batterie des tablettes.
+
 ## [1.2.3] - 2026-12-17
 
 ### Modifié

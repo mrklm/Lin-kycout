@@ -79,11 +79,8 @@ p { margin: 0; }
 .led[data-periode="hp"] [data-cote="hp"].led-ampoule,
 .led[data-periode="hc"] [data-cote="hc"].led-ampoule {
   background: radial-gradient(circle at 35% 30%, #fff 0 12%, #2fe05a 45%, #138a33 100%);
-  box-shadow: 0 0 6px 1px rgb(47 224 90 / .55), inset 0 0 0 1px rgb(0 0 0 / .25);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .led[data-periode="hp"] [data-cote="hp"].led-ampoule,
-  .led[data-periode="hc"] [data-cote="hc"].led-ampoule { animation: lueur 2.4s ease-in-out infinite; }
+  /* Halo fixe : une pulsation infinie redessinait la page 60 fois par seconde (batterie des tablettes). */
+  box-shadow: 0 0 8px 2px rgb(47 224 90 / .55), inset 0 0 0 1px rgb(0 0 0 / .25);
 }
 /* Horloge sept segments, à droite de l'indicateur HP / HC : segments éteints à peine visibles */
 .horloge { cursor: default; padding-block: 4px; }
@@ -92,7 +89,6 @@ p { margin: 0; }
 .horloge .segment.allume { fill: var(--accent); opacity: 1; }
 .horloge .deux-points.eteint { opacity: .15; }
 @media (prefers-reduced-motion: reduce) { .horloge .deux-points.eteint { opacity: 1; } }
-@keyframes lueur { 50% { box-shadow: 0 0 10px 2px rgb(47 224 90 / .55), inset 0 0 0 1px rgb(0 0 0 / .25); } }
 
 /* ---------- Panneau de réglages (roue crantée) ---------- */
 .reglages {
