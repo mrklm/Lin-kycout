@@ -104,3 +104,27 @@ test('cas réel : impulsion de 10 s (2 280 puis 1 920 VA) et pic de démarrage a
   assert.ok(Math.abs(e[1].puissance - 1260) <= 40, `palier ${e[1].puissance}`);
   assert.equal(e[1].debut, 13 * S);
 });
+
+test('deux appareils allumés dans les mêmes 5 s puis éteints séparément : pas d\'appareil fantôme', () => {
+  // Cas réel du 17/12 : fer à repasser (1 900 VA) et un autre appareil (1 850 VA) allumés
+  // ensemble, puis éteints l'un après l'autre. L'allumage groupé (3 750 VA) ne doit pas rester
+  // « en cours » des heures avec une énergie supérieure à toute la journée.
+  const pts = serie(60 * MIN, t => 300 + bruit(t)
+    + (t >= 10 * MIN && t < 12 * MIN ? 1900 : 0)
+    + (t >= 10 * MIN && t < 25 * MIN ? 1850 : 0));
+  const e = analyser(pts, 0, 60 * MIN, true);
+  assert.equal(e.filter(x => x.enCours).length, 0, JSON.stringify(e));
+  const total = e.reduce((s, x) => s + x.energie, 0);
+  const reel = 1900 * 2 / 60 + 1850 * 15 / 60;   // ≈ 526 Wh
+  assert.ok(Math.abs(total - reel) <= 30, `énergie ${total} au lieu de ${reel}`);
+  assert.ok(e.some(x => Math.abs(x.puissance - 1850) <= 80 && x.fin === 25 * MIN), JSON.stringify(e));
+});
+
+test('en direct, les appareils « en cours » ne dépassent jamais la puissance mesurée', () => {
+  // Allumage groupé de 3 700 VA, puis la puissance redescend à 400 VA par petites marches
+  // qui ne ressemblent à rien : il ne doit rien rester d'ouvert.
+  const pts = serie(60 * MIN, t => 300 + bruit(t)
+    + (t >= 10 * MIN && t < 20 * MIN ? 3700 : t >= 20 * MIN && t < 30 * MIN ? 2500 : t >= 30 * MIN && t < 40 * MIN ? 1200 : 0));
+  const enCours = analyser(pts, 0, 60 * MIN, true).filter(x => x.enCours);
+  assert.equal(enCours.length, 0, JSON.stringify(enCours));
+});

@@ -10,6 +10,7 @@ export interface PointBrut { ts: number; papp: number }
 export interface Marche {
   ts: number;
   delta: number;   // VA, positif = allumage, négatif = extinction
+  niveau: number;  // VA : puissance totale juste après la marche
 }
 
 export interface OptionsDetection {
@@ -65,7 +66,7 @@ export function detecterMarches(points: PointBrut[], o: OptionsDetection): { mar
 
     if (Math.abs(ecart) >= o.seuil && confirmes.length >= 2) {
       const nouveau = mediane(confirmes.map(q => q.papp));
-      marches.push({ ts: p.ts, delta: Math.round(nouveau - niveau) });
+      marches.push({ ts: p.ts, delta: Math.round(nouveau - niveau), niveau: Math.round(nouveau) });
       palier = [p.papp];
     } else if (Math.abs(ecart) < o.seuil) {   // une valeur isolée hors du palier n'est pas prise en compte
       palier.push(p.papp);
@@ -79,6 +80,14 @@ export function detecterMarches(points: PointBrut[], o: OptionsDetection): { mar
  * Associe chaque extinction à l'allumage encore ouvert de hauteur la plus proche
  * (à tolérance près ; à égalité, le plus récent). Une coupure des mesures oublie
  * les allumages ouverts.
+ *
+ * Garde-fou physique : les appareils encore allumés ne peuvent pas consommer plus que
+ * la puissance totale mesurée. Deux appareils allumés dans les mêmes 5 s forment une
+ * seule marche (ex. 1 900 + 1 850 VA = 3 750 VA) qui ne retrouve jamais d'extinction de
+ * même hauteur, puisqu'ils s'éteignent séparément. Quand la puissance descend sous la
+ * somme des allumages ouverts, une extinction sans partenaire est donc découpée dans
+ * l'allumage plus grand qu'elle (le reste reste ouvert) ; s'il le faut encore, les
+ * allumages ouverts les plus anciens sont oubliés.
  */
 export function apparier(
   marches: Marche[], coupures: number[], fin: number, enDirect: boolean, o: OptionsDetection,
@@ -86,9 +95,16 @@ export function apparier(
   const ouverts: { ts: number; puissance: number }[] = [];
   const evenements: Evenement[] = [];
   const etapes = [
-    ...marches.map(m => ({ ts: m.ts, delta: m.delta })),
-    ...coupures.map(ts => ({ ts, delta: 0 })),
+    ...marches.map(m => ({ ts: m.ts, delta: m.delta, niveau: m.niveau })),
+    ...coupures.map(ts => ({ ts, delta: 0, niveau: 0 })),
   ].sort((a, b) => a.ts - b.ts || (a.delta === 0 ? -1 : 1));
+  const tolere = (p: number) => Math.max(o.toleranceMin, o.tolerance * p);
+  const somme = () => ouverts.reduce((s, ou) => s + ou.puissance, 0);
+  const trop = (niveau: number) => somme() - niveau > tolere(somme());
+  const fermer = (debut: number, finEv: number, puissance: number) => {
+    const duree = finEv - debut;
+    evenements.push({ debut, fin: finEv, puissance, duree, cycles: 1, energie: (puissance * duree) / 3_600_000, enCours: false });
+  };
 
   for (const e of etapes) {
     if (e.delta === 0) { ouverts.length = 0; continue; }
@@ -97,16 +113,25 @@ export function apparier(
     let choix = -1, meilleur = Infinity;
     ouverts.forEach((ou, k) => {
       const diff = Math.abs(ou.puissance - amplitude);
-      if (diff <= Math.max(o.toleranceMin, o.tolerance * ou.puissance) && diff <= meilleur) {
+      if (diff <= tolere(ou.puissance) && diff <= meilleur) {
         meilleur = diff;
         choix = k;
       }
     });
-    if (choix < 0) continue;  // extinction d'un appareil allumé avant le début de l'analyse
-    const [ou] = ouverts.splice(choix, 1);
-    const puissance = Math.round((ou.puissance + amplitude) / 2);
-    const duree = e.ts - ou.ts;
-    evenements.push({ debut: ou.ts, fin: e.ts, puissance, duree, cycles: 1, energie: (puissance * duree) / 3_600_000, enCours: false });
+    if (choix >= 0) {
+      const [ou] = ouverts.splice(choix, 1);
+      fermer(ou.ts, e.ts, Math.round((ou.puissance + amplitude) / 2));
+    } else if (trop(e.niveau)) {
+      // Extinction d'une partie d'un allumage groupé : le plus récent assez grand
+      let k = ouverts.length - 1;
+      while (k >= 0 && ouverts[k].puissance - amplitude <= tolere(amplitude)) k--;
+      if (k >= 0) {
+        fermer(ouverts[k].ts, e.ts, amplitude);
+        ouverts[k].puissance -= amplitude;
+      }
+    }
+    // sinon : extinction d'un appareil allumé avant le début de l'analyse
+    while (ouverts.length && trop(e.niveau)) ouverts.shift();
   }
 
   if (enDirect) {

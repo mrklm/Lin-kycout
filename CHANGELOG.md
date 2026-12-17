@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.5] - 2026-12-17
+
+### Corrigé
+- Journal : plus d'appareil fantôme « en cours » pendant des heures (ex. 3 743 VA, plus d'énergie que toute la journée). Deux appareils allumés dans les mêmes 5 s puis éteints séparément sont maintenant séparés, et les appareils en cours ne peuvent plus dépasser la puissance mesurée.
+
 ## [1.2.4] - 2026-12-17
 
 ### Modifié
