@@ -3,7 +3,7 @@
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** Facteur de taille des éléments (1 ; 1,2 sur tablette tactile), lu dans la variable CSS --zoom. */
+/** Facteur de taille des éléments (1 ; 1,2 en mode tablette), lu dans la variable CSS --zoom. */
 export function zoom(): number {
   const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom'));
   return Number.isFinite(z) && z > 0 ? z : 1;

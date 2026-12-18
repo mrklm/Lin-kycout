@@ -144,7 +144,7 @@
       <summary>Réglages</summary>
       <img class="aide-capture" src="captures/appareils.png" alt="Capture des réglages, onglet Appareils" loading="lazy" width="1920" height="1200">
       <ul class="petit">
-        <li><strong>Général</strong> : affichage, thème, prix utilisés, diagnostic.</li>
+        <li><strong>Général</strong> : affichage, mode tablette (boutons plus grands, pour le doigt), thème, prix utilisés, diagnostic.</li>
         <li><strong>Appareils</strong> : fiches (nom, catégorie, couleur) et apprentissage. Cliquez sur « Commencer », allumez l'appareil au moins 20 s, éteignez-le, puis « Terminer » : la marche détectée devient un exemple de l'appareil. Un nouvel appareil reçoit une couleur de la famille de sa catégorie (bleu pour l'eau chaude, rouge pour la cuisine…), modifiable dans le nuancier.</li>
         <li><strong>Logement</strong> : nom du logement, option heures creuses (décochée : un seul prix du kWh et pas d'indicateur HP / HC), prix du contrat et seuils de puissance, enregistrés sur le serveur ; à défaut, les valeurs du fichier .env.</li>
       </ul>
@@ -168,6 +168,7 @@
         <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
         <label><input type="radio" name="affichage" value="repartition"> Répartition par appareil</label>
       </fieldset>
+      <label class="ligne-case"><input type="checkbox" id="mode-tablette"> Mode tablette : boutons et menus plus grands, pour le doigt</label>
       <label class="choix-theme" for="theme-select">Thème
         <select id="theme-select"></select>
       </label>

@@ -927,6 +927,20 @@ function appliquerRecap(masque: boolean): void {
   b.setAttribute('aria-label', libelle);
 }
 
+// Mode tablette : décoché par défaut, mémorisé dans le navigateur (classe « tablette » sur <html>)
+function construireModeTablette(): void {
+  const caseTablette = $('mode-tablette') as HTMLInputElement;
+  let actif = false;
+  try { actif = localStorage.getItem('linky.tablette') === 'oui'; } catch { /* stockage indisponible */ }
+  caseTablette.checked = actif;
+  document.documentElement.classList.toggle('tablette', actif);
+  caseTablette.addEventListener('change', () => {
+    document.documentElement.classList.toggle('tablette', caseTablette.checked);
+    try { localStorage.setItem('linky.tablette', caseTablette.checked ? 'oui' : 'non'); } catch { /* stockage indisponible */ }
+    requestAnimationFrame(dessinerTout);   // les graphiques lisent --zoom au moment du dessin
+  });
+}
+
 function construireRecap(): void {
   let masque = true;   // la vue circulaire se suffit : récapitulatif masqué par défaut
   try { masque = localStorage.getItem('linky.recap') !== 'visible'; } catch { /* stockage indisponible */ }
@@ -1012,6 +1026,7 @@ function boucle(fonction: () => Promise<void>, ms: () => number): void {
 }
 
 themeStore.initialize();
+construireModeTablette();
 construireSelecteurTheme();
 construireOnglets();
 construireReglages();

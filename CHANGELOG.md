@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.6] - 2026-12-18
+
+### Ajouté
+- Réglages → Général : case « Mode tablette » (décochée par défaut, mémorisée dans le navigateur) pour des boutons, menus et textes plus grands, faciles à toucher au doigt. Elle remplace l'agrandissement automatique des écrans tactiles.
+
 ## [1.2.5] - 2026-12-17
 
 ### Corrigé

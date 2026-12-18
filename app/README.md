@@ -21,7 +21,7 @@ En haut à droite :
 
 À côté du titre, l'indicateur **HP ● | ● HC** allume la période en cours. Survolez-le (ou touchez-le) pour voir les horaires des heures creuses, déduits des changements de période envoyés par le compteur (PTEC) sur les 14 derniers jours, à la minute près ; « … » signale une borne pas encore observée. Rien n'est écrit en dur : si Enedis change vos horaires, l'affichage suit. Juste à droite, une horloge façon afficheur sept segments donne l'heure, dans la couleur du thème.
 
-Quatre affichages au choix (Réglages → Général → Affichage). Sur ordinateur, chacun tient sur un écran ; sur téléphone, la page défile. Sur tablette (écran tactile), textes et boutons sont environ 20 % plus grands, pour le doigt.
+Quatre affichages au choix (Réglages → Général → Affichage). Sur ordinateur, chacun tient sur un écran ; sur téléphone, la page défile. La case **Mode tablette** (Réglages → Général, au-dessus du thème) agrandit textes, boutons et menus d'environ 20 %, pour le doigt ; elle est décochée par défaut et mémorisée par chaque navigateur.
 
 ### Tableau de bord complet
 

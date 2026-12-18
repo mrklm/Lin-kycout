@@ -18,7 +18,7 @@
   --serie-abo: color-mix(in srgb, var(--panel-fg) 40%, var(--panel));   /* abonnement : gris neutre */
   --serie-hc: #25A6FB;   /* remplacé par la teinte calculée pour le thème (couleurs.ts) */
   --ecart: 10px;
-  --zoom: 1;   /* taille des éléments : 1,2 sur tablette (voir en fin de fichier) */
+  --zoom: 1;   /* taille des éléments : 1,2 en mode tablette (voir en fin de fichier) */
   color-scheme: var(--color-scheme);
 }
 
@@ -84,7 +84,7 @@ p { margin: 0; }
 }
 /* Horloge sept segments, à droite de l'indicateur HP / HC : segments éteints à peine visibles */
 .horloge { cursor: default; padding-block: 4px; }
-.horloge svg { display: block; height: 14px; width: auto; }
+.horloge svg { display: block; height: 1.22em; width: auto; }   /* 14 px, plus grand en mode tablette */
 .horloge .segment { fill: var(--panel-fg); opacity: .08; }
 .horloge .segment.allume { fill: var(--accent); opacity: 1; }
 .horloge .deux-points.eteint { opacity: .15; }
@@ -446,22 +446,27 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .aide-notions dt { font-weight: 600; color: var(--panel-fg); margin-top: 6px; }
 .aide-notions dd { margin: 0; color: var(--doux); }
 
-/* ---------- Tablette : écran tactile d'au moins 600 px ----------
-   Textes, boutons et zones à toucher environ 20 % plus grands (doigt plutôt que souris). */
-@media (pointer: coarse) and (min-width: 600px) {
-  :root { --zoom: 1.2; --ecart: 12px; }
-  html { font-size: 120%; }
-  .bouton-reglages { width: 44px; height: 44px; font-size: 1.1rem; }
-  .onglets button, .bascule, .outils select, .quoi,
-  #carte-journal input[type="date"], #carte-repartition input[type="date"], #carte-repartition select,
-  .reglages input[type="text"], .reglages input[type="number"], .reglages select,
-  .dialogue input[type="text"], .dialogue select { min-height: 40px; padding-inline: 12px; }
-  .reglages input[type="radio"] { width: 20px; height: 20px; }
-  .bouton-recap { min-width: 40px; }
-  .anneau-ligne { padding: 8px; }
-  .supprimer { padding: 8px 10px; }
-  .infobulle { font-size: .9rem; }
-}
+/* ---------- Mode tablette (Réglages → Général, mémorisé dans le navigateur) ----------
+   Textes, boutons et zones à toucher plus grands, pour le doigt plutôt que la souris. */
+:root.tablette { --zoom: 1.2; --ecart: 12px; --fleche: 22px; }
+:root.tablette { font-size: 120%; }
+.tablette .bouton-reglages { width: 48px; height: 48px; font-size: 1.15rem; }
+.tablette .bouton-reglages svg { width: 24px; height: 24px; }
+.tablette .onglets button, .tablette .bascule, .tablette .outils select, .tablette .quoi,
+.tablette #carte-journal input[type="date"], .tablette #carte-repartition input[type="date"], .tablette #carte-repartition select,
+.tablette .reglages input[type="text"], .tablette .reglages input[type="number"], .tablette .reglages select,
+.tablette .dialogue input[type="text"], .tablette .dialogue select, .tablette .reglages button { min-height: 44px; padding-inline: 14px; }
+.tablette .onglets { gap: 6px; }
+.tablette .reglages { width: min(460px, calc(100vw - 20px)); inset-block-start: 66px; }
+.tablette .reglages label { min-height: 40px; }
+.tablette .reglages fieldset { gap: 4px; }
+.tablette .reglages input[type="radio"], .tablette .ligne-case input { width: 24px; height: 24px; }
+.tablette details summary { padding: 10px 0; }
+.tablette .bouton-recap { min-width: 44px; min-height: 44px; }
+.tablette .fleche-centre { opacity: .45; }
+.tablette .anneau-ligne { padding: 10px; }
+.tablette .supprimer { padding: 10px 12px; }
+.tablette .infobulle { font-size: .9rem; }
 
 /* Réglages → Logement : case « Option heures creuses » */
 .ligne-case { display: flex; gap: 8px; align-items: center; font-size: .85rem; }
