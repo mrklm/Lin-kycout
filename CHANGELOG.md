@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.9] - 2026-12-18
+
+### Ajouté
+- Journal : bouton « Graphique » qui réduit la frise pour mieux lire la liste des événements (choix mémorisé dans le navigateur).
+
 ## [1.2.8] - 2026-12-18
 
 ### Modifié

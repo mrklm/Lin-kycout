@@ -941,6 +941,28 @@ function construireModeTablette(): void {
   });
 }
 
+// Journal : le graphique peut être réduit pour laisser toute la place à la liste (mémorisé)
+function appliquerGraphiqueJournal(replie: boolean): void {
+  $('g-journal').hidden = replie;
+  $('carte-journal').classList.toggle('graphique-replie', replie);
+  const b = $('journal-graphique');
+  b.textContent = replie ? 'Graphique ▾' : 'Graphique ▴';
+  b.setAttribute('aria-pressed', String(replie));
+  b.title = replie ? 'Afficher le graphique' : 'Réduire le graphique pour mieux lire la liste';
+}
+
+function construireGraphiqueJournal(): void {
+  let replie = false;
+  try { replie = localStorage.getItem('linky.journal.graphique') === 'replie'; } catch { /* stockage indisponible */ }
+  appliquerGraphiqueJournal(replie);
+  $('journal-graphique').addEventListener('click', () => {
+    replie = !replie;
+    try { localStorage.setItem('linky.journal.graphique', replie ? 'replie' : 'ouvert'); } catch { /* stockage indisponible */ }
+    appliquerGraphiqueJournal(replie);
+    if (!replie) requestAnimationFrame(dessinerTout);   // la frise se redessine à sa taille
+  });
+}
+
 function construireRecap(): void {
   let masque = true;   // la vue circulaire se suffit : récapitulatif masqué par défaut
   try { masque = localStorage.getItem('linky.recap') !== 'visible'; } catch { /* stockage indisponible */ }
@@ -1032,6 +1054,7 @@ construireOnglets();
 construireReglages();
 construireChoixConso();
 construireJournal();
+construireGraphiqueJournal();
 construireRepartition();
 construireRecap();
 construireCentre();
