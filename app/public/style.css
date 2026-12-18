@@ -101,6 +101,32 @@ p { margin: 0; }
 .reglages fieldset { border: 1px solid var(--trait); border-radius: 8px; margin: 0; padding: 6px 12px 10px; display: grid; gap: 6px; }
 .reglages legend { font-size: .85rem; color: var(--doux); padding: 0 4px; }
 .reglages label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+
+/* Réglages → Affichage : quatre vignettes à icône, en 2 × 2 */
+.reglages .choix-affichage { grid-template-columns: 1fr 1fr; gap: 6px; }
+.choix-affichage label {
+  position: relative; flex-direction: column; justify-content: center; gap: 3px;
+  min-height: 56px; padding: 5px 4px; border: 1px solid var(--trait); border-radius: 8px;
+  font-size: .8rem; text-align: center; color: var(--doux);
+}
+.choix-affichage input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.choix-affichage svg { width: 28px; height: 28px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.choix-affichage .trait { stroke: currentColor; stroke-width: 1.6; }
+.choix-affichage .fond { stroke: var(--trait); stroke-width: 2.6; }
+.choix-affichage .serie { stroke: var(--serie-hp); }
+.choix-affichage .serie-hc { stroke: var(--serie-hc); }
+.choix-affichage .anneau, .choix-affichage .part { stroke-width: 2.6; stroke-linecap: butt; transform: rotate(-90deg); transform-origin: 12px 12px; }
+.choix-affichage .part { stroke-width: 5; }
+.choix-affichage .p1 { stroke: var(--serie-hp); }
+.choix-affichage .p2 { stroke: var(--serie-hc); }
+.choix-affichage .p3 { stroke: color-mix(in srgb, var(--serie-hp) 50%, var(--serie-hc)); }
+.choix-affichage .p4 { stroke: var(--axe); }
+.choix-affichage label:hover { border-color: var(--axe); color: var(--panel-fg); }
+.choix-affichage label:has(input:checked) {
+  border-color: var(--accent); color: var(--panel-fg); font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+}
+.choix-affichage label:has(input:focus-visible) { outline: 2px solid var(--panel-link); outline-offset: 2px; }
 .reglages input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
 .choix-theme { justify-content: space-between; }
 .reglages-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -459,6 +485,8 @@ main.circulaire > #carte-circulaire { order: -1; }   /* téléphone : l’horlog
 .tablette .onglets { gap: 6px; }
 .tablette .reglages { width: min(460px, calc(100vw - 20px)); inset-block-start: 66px; }
 .tablette .reglages label { min-height: 40px; }
+.tablette .choix-affichage label { min-height: 72px; }
+.tablette .choix-affichage svg { width: 34px; height: 34px; }
 .tablette .reglages fieldset { gap: 4px; }
 .tablette .reglages input[type="radio"], .tablette .ligne-case input { width: 24px; height: 24px; }
 .tablette details summary { padding: 10px 0; }

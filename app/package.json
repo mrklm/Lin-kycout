@@ -1,6 +1,6 @@
 {
   "name": "lin-kycout",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Collecte des données TIC du Linky (via l'ESP32) et tableau de bord de consommation",
   "private": true,
   "type": "module",

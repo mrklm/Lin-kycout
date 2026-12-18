@@ -161,12 +161,21 @@
       </div>
     </div>
     <div class="onglet-reglages" id="onglet-general">
-      <fieldset>
+      <fieldset class="choix-affichage">
         <legend>Affichage</legend>
-        <label><input type="radio" name="affichage" value="complet"> Tableau de bord complet</label>
-        <label><input type="radio" name="affichage" value="circulaire"> Vue circulaire</label>
-        <label><input type="radio" name="affichage" value="journal"> Journal des événements</label>
-        <label><input type="radio" name="affichage" value="repartition"> Répartition par appareil</label>
+        <!-- 2 × 2 : à gauche Tableau de bord et Journal, à droite Vue circulaire et Répartition -->
+        <label title="Tableau de bord complet"><input type="radio" name="affichage" value="complet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="trait" d="M3 3v18h18"/><path class="serie" d="M6 16l4-5 3 3 6-7"/></svg>
+          <span>Tableau de bord</span></label>
+        <label title="Vue circulaire"><input type="radio" name="affichage" value="circulaire">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="fond" cx="12" cy="12" r="9.5"/><circle class="serie anneau" cx="12" cy="12" r="9.5" pathLength="100" stroke-dasharray="68 100"/><circle class="fond" cx="12" cy="12" r="5.5"/><circle class="serie-hc anneau" cx="12" cy="12" r="5.5" pathLength="100" stroke-dasharray="42 100"/></svg>
+          <span>Vue circulaire</span></label>
+        <label title="Journal des événements"><input type="radio" name="affichage" value="journal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="trait" x="2.5" y="3" width="5" height="5" rx="1"/><path class="serie" d="M3.5 5.5l1.3 1.3 2.4-2.8"/><path class="trait" d="M11 5.5h10.5"/><rect class="trait" x="2.5" y="9.5" width="5" height="5" rx="1"/><path class="trait" d="M11 12h10.5"/><rect class="trait" x="2.5" y="16" width="5" height="5" rx="1"/><path class="serie" d="M3.5 18.5l1.3 1.3 2.4-2.8"/><path class="trait" d="M11 18.5h10.5"/></svg>
+          <span>Journal</span></label>
+        <label title="Répartition par appareil"><input type="radio" name="affichage" value="repartition">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="part p1" cx="12" cy="12" r="7" pathLength="100" stroke-dasharray="38 100"/><circle class="part p2" cx="12" cy="12" r="7" pathLength="100" stroke-dasharray="26 100" stroke-dashoffset="-38"/><circle class="part p3" cx="12" cy="12" r="7" pathLength="100" stroke-dasharray="20 100" stroke-dashoffset="-64"/><circle class="part p4" cx="12" cy="12" r="7" pathLength="100" stroke-dasharray="16 100" stroke-dashoffset="-84"/></svg>
+          <span>Répartition</span></label>
       </fieldset>
       <label class="ligne-case"><input type="checkbox" id="mode-tablette"> Mode tablette</label>
       <label class="choix-theme" for="theme-select">Thème

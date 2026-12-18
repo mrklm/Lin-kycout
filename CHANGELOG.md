@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.8] - 2026-12-18
+
+### Modifié
+- Réglages → Affichage : quatre vignettes à icône en 2 × 2 (Tableau de bord, Journal, Vue circulaire, Répartition) au lieu de la liste de boutons radio.
+
 ## [1.2.7] - 2026-12-18
 
 ### Modifié
