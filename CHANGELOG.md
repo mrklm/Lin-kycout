@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+## [1.2.7] - 2026-12-18
+
+### Modifié
+- Libellé de la case raccourci en « Mode tablette ».
+
 ## [1.2.6] - 2026-12-18
 
 ### Ajouté
