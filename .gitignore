@@ -8,6 +8,8 @@ secrets.h
 # --- Données personnelles ---
 # Documents personnels (synthèse de conso…) : conservés hors du dépôt
 docs/*.odt
+# … sauf la notice du projet, sans donnée personnelle
+!docs/Lin-Kycout.odt
 
 # --- Node / TypeScript (app/) ---
 node_modules/

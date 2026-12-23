@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Ajouté
+- Document `docs/Lin-Kycout.odt` : fonctionnement du programme, matériel, câblage, installation, utilisation, entretien et dépannage.
+
 ## [1.2.9] - 2026-12-18
 
 ### Ajouté

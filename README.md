@@ -10,7 +10,7 @@ Suivi de la consommation électrique en temps réel à partir de la prise TIC du
 Linky (TIC) → PC817C → ESP32 → Wi-Fi → NAS (Docker) → tableau de bord (ordinateur, téléphone)
 ```
 
-Tout le contexte technique est dans [AGENTS.md](AGENTS.md).
+Tout le contexte technique est dans [AGENTS.md](AGENTS.md). Un document à imprimer ou à partager, qui décrit le fonctionnement et la mise en place, est dans [docs/Lin-Kycout.odt](docs/Lin-Kycout.odt).
 
 ![Vue circulaire en plein écran : les 24 dernières heures](app/public/captures/circulaire-plein-ecran.png)
 

@@ -143,6 +143,6 @@ CLAUDE.md                         renvoie vers AGENTS.md
 README.md                         présentation courte
 firmware/linky_ESP32_interface/   firmware actuel (à téléverser)
 firmware/archive/                 versions précédentes (diagnostic, ESP8266)
-docs/                             schéma de câblage
+docs/                             schéma de câblage, Lin-Kycout.odt (fonctionnement et mise en place)
 app/                              application TypeScript (collecte + tableau de bord, Docker)
 ```
