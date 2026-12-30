@@ -2,7 +2,13 @@
 
 ## [Non publié]
 
+## [1.2.10] - 2026-12-30
+
+### Modifié
+- Nouvelle icône Lin-Kycout.
+
 ### Ajouté
+- Icône avec titre : `docs/lin-kycout-titre.png`.
 - Document `docs/Lin-Kycout.odt` : fonctionnement du programme, matériel, câblage, installation, utilisation, entretien et dépannage.
 
 ## [1.2.9] - 2026-12-18
